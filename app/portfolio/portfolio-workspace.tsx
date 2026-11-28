@@ -8,7 +8,7 @@ import ProjectMedia,{hasVisual} from "./project-media";
 import {candidatesFor,suggestConcepts} from "./canvas-engine.mjs";
 import "./portfolio-editorial.css";
 import {workLinks} from "./portfolio-links";
-type Tile={id:string;project:string;src?:string;video?:string;label:string;kind:"image"|"video"|"text"|"evidence";fact?:string};
+type Tile={id:string;project:string;src?:string;video?:string;label:string;kind:"image"|"video"|"text"|"evidence";fact?:string;tags?:string};
 const accent="#79a900";
 const evidenceTitles:Record<string,string>={designxdm:"50,000+ GPT uses",unblank:"35 students · 11 teams",eldernight:"Playable game prototypes",lynk:"Global 01 & 02 launches",colab:"Three concepts adopted",geely:"Six documentaries",reports:"Two global reports",field:"Music & film credits",showreel:"Production showreel",research:"Adaptive interface prototype"};
 const soft="text-xs text-[#666d63] hover:text-[#416000] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]";
@@ -28,6 +28,8 @@ const inquiry:Record<string,string>={
 };
 const elder="https://res.cloudinary.com/gz176tbz/image/upload/f_auto,q_auto,w_700/";
 const gallery:Record<string,Tile[]>={
+ lynk:[{"id":"archive-cfa5044a","project":"lynk","src":"/portfolio/cfa5044ad6b3b0955ffb8e9f029153.JPG","label":"Lynk & Co 01 brand environment","kind":"image","tags":"brand retail experiential design launch"},{"id":"archive-de2c743a","project":"lynk","src":"/portfolio/de2c743ae0da591e94adabae1f7e6c.JPG","label":"Lynk & Co blue exhibition interior","kind":"image","tags":"retail experiential space interior"},{"id":"archive-c384d4f4","project":"lynk","src":"/portfolio/c384d4f4c333261ecda416d3bd67b8.JPG","label":"Brand lifestyle interior","kind":"image","tags":"retail experiential space interior"}],
+ colab:[{"id":"archive-da315131","project":"colab","src":"/portfolio/da315131768b03de13cc1e907d384b.JPG","label":"Co:lab team event","kind":"image","tags":"leadership team collaboration innovation"},{"id":"archive-e83b3cea","project":"colab","src":"/portfolio/e83b3cea343289318bdc97c3da3a0a.JPG","label":"Original Co:lab digital platform","kind":"image","tags":"digital platform interface product innovation"},{"id":"archive-e0b3783a","project":"colab","src":"/portfolio/e0b3783a00431de9a897cbca63742d.JPG","label":"Online mobility concept presentation","kind":"image","tags":"digital collaboration mobility research"},{"id":"archive-d675476f","project":"colab","src":"/portfolio/d675476ff388597a41e5f5d2984b01.JPG","label":"Co:lab participatory activation","kind":"image","tags":"event engagement creativity"},{"id":"archive-c5052e33","project":"colab","src":"/portfolio/c5052e33c6e640e06f2b2779e6af33.JPG","label":"Intelligent night vision concept — DAY China","kind":"image","tags":"product innovation concept interface accessibility"}],
  designxdm:[{id:"dx1",project:"designxdm",src:"https://www.designxdm.com/images/aboutPage/grid.png",label:"Visual research",kind:"image"},{id:"dx2",project:"designxdm",src:"https://www.designxdm.com/images/aboutPage/abstract.png",label:"Visual reference",kind:"image"}],
  unblank:[{id:"u1",project:"unblank",src:"/hackathon/01.png",label:"Student football-shirt design",kind:"image"},{id:"u2",project:"unblank",src:"/hackathon/m01.png",label:"Student visual research",kind:"image"},{id:"u3",project:"unblank",src:"/hackathon/06.png",label:"Student design",kind:"image"},{id:"u4",project:"unblank",src:"/hackathon/event-01.webp",label:"Hackathon workshop",kind:"image"}],
  eldernight:[{id:"e1",project:"eldernight",src:elder+"v1793311633/eldernight/starless-fleet.png",label:"Starless Fleet",kind:"image"},{id:"e2",project:"eldernight",src:elder+"v1794175698/eldernight/eldernight/crimson-cathedral.png",label:"Crimson Cathedral",kind:"image"},{id:"e3",project:"eldernight",src:elder+"v1793311788/eldernight/starless-memory.png",label:"Starless Memory",kind:"image"}],
@@ -42,7 +44,7 @@ function tilesFor(p:Project,available:string[]):Tile[]{
 function TileContent({tile,p}:{tile:Tile;p:Project}){
  const [failed,setFailed]=useState(false);
  const reduced=useReducedMotion();
- if(tile.src&&!failed)return <Image src={tile.src} alt={tile.label} fill unoptimized={tile.src.startsWith("https://")} sizes="(max-width:700px) 90vw, 550px" draggable={false} className={"pe-image pointer-events-none "+(p.id==="unblank"?"object-contain":"object-cover")} onError={()=>setFailed(true)}/>;
+ if(tile.src&&!failed)return <Image src={tile.src} alt={tile.label} fill unoptimized={tile.src.startsWith("https://")} sizes="(max-width:700px) 90vw, 550px" draggable={false} className={"pe-image pointer-events-none "+(p.id==="unblank"||tile.id==="archive-c5052e33"||tile.id==="archive-e83b3cea"?"object-contain":"object-cover")} onError={()=>setFailed(true)}/>;
  if(tile.video)return <video src={tile.video+"#t=1"} muted playsInline preload="metadata" className="pointer-events-none h-full w-full object-cover"/>;
  const label=failed?p.headline:tile.label;
  const metric=tile.kind==="evidence"?label.match(/^(\d[\d,.]*\+?)(?:\s+)(.+)$/):null;
@@ -83,11 +85,12 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const leadFact=narrative?.leadFact;
  const groups=ids.map(id=>{
   const group=tilesFor(getProject(id)!,availableImages);
-  const visual=group.find(t=>t.kind==="image"||t.kind==="video");
+  const words=(brief.split("\nRefinement: ").slice(-1)[0].toLowerCase().match(/[a-z]{3,}/g)||[]);
+  const visual=group.filter(t=>t.kind==="image"||t.kind==="video").sort((a,b)=>words.reduce((n,w)=>n+Number((b.tags||"").includes(w))-Number((a.tags||"").includes(w)),0))[0];
   const proof=group.filter(t=>t.kind==="evidence").sort((a,b)=>(Number(b.fact===leadFact)*10+Number(referenced.has(b.fact||"")))-(Number(a.fact===leadFact)*10+Number(referenced.has(a.fact||""))));
   const selected=proof.filter(t=>referenced.has(t.fact||""));
   const evidence=selected.length?selected:proof;
-  return [...(visual?[visual]:[]),...evidence,...proof.filter(t=>!evidence.includes(t)),...group.filter(t=>t.kind==="text")];
+  return [...(visual?[visual]:[]),...evidence,...proof.filter(t=>!evidence.includes(t)),...group.filter(t=>t.kind==="text"),...group.filter(t=>(t.kind==="image"||t.kind==="video")&&t.id!==visual?.id)];
  });
  const boardTiles:Tile[]=[];
  for(let i=0;i<3;i++)for(const group of groups)if(group[i])boardTiles.push(group[i]);
@@ -105,7 +108,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const ecosystemIntent=/\b(innovation|innovative|startup|entrepreneurship|incubator|venture|support|oui)\b/i.test(currentQuery);
  const ecosystemProof=ecosystemIntent&&ids.includes("designxdm")?tilesFor(getProject("designxdm")!,availableImages).find(t=>t.fact==="designxdm.oui"):undefined;
  const lead=proofs.find(t=>t.fact===leadFact)||proofs[0];
- append(visualSelection[0]);append(lead);append(ecosystemProof);
+ append(visualSelection.find(t=>t.id.startsWith("archive-"))||visualSelection[0]);append(lead);append(ecosystemProof);
  // First cover distinct projects. Repeated achievements remain available in the detail panel.
  const represented=new Set(minimal.map(t=>t.project));
  for(const id of ids){if(represented.has(id))continue;const candidate=visualSelection.find(t=>t.project===id)||proofs.find(t=>t.project===id);append(candidate);if(candidate)represented.add(id);}
