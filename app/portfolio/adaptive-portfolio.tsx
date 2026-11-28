@@ -2,7 +2,7 @@
 
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {motion,useReducedMotion} from "framer-motion";
-import Image from "next/image";
+import ProjectMedia,{hasVisual} from "./project-media";
 import {projects,intentions,planIntent,getProject,recommendNext,type Focus,type Plan,type Project} from "./intent-engine.mjs";
 
 type View="discover"|"project"|"index"|"about";
@@ -29,7 +29,7 @@ export default function AdaptivePortfolio({availableImages}:{availableImages:str
  const project=getProject(state.id)!;
  const recommended=recommendNext(state.plan,state.id,state.visited,state.detail);
  const next=recommended?getProject(recommended.id):undefined;
- const image=project.asset&&availableImages.includes(project.asset)?project.asset:project.fallback;
+ const visual=hasVisual(project,availableImages);
  const transition={duration:reduced?0:0.32};
  useEffect(()=>{
    const timer=window.setTimeout(()=>setWelcome(false),window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:950);
@@ -78,8 +78,8 @@ export default function AdaptivePortfolio({availableImages}:{availableImages:str
    </div>}
    {state.view==="project"&&<div className="mx-auto w-full max-w-[850px]">
     {state.plan.reason.startsWith("No clear subject match")&&<p className="mb-6 text-sm text-[#655e5c]">I couldn&apos;t find an exact match. Here&apos;s a starting point.</p>}
-    <div className={image||project.video?"grid items-center gap-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] sm:gap-12":"mx-auto max-w-[660px]"}>
-     {(image||project.video)&&<div className="min-w-0">{image?<div className="relative aspect-[16/11] overflow-hidden rounded-sm bg-[#eee7e1]"><Image src={image} alt={image===project.fallback?"Student football-shirt design from the Wychwood School hackathon":project.title+" project screenshot"} fill sizes="(max-width: 640px) 90vw, 420px" className="object-contain"/></div>:<video src={project.video} controls preload="metadata" playsInline className="aspect-video w-full bg-black" aria-label="Creative technology showreel"/>}</div>}
+    <div className={visual?"grid items-center gap-7 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] sm:gap-12":"mx-auto max-w-[660px]"}>
+     {visual&&<ProjectMedia key={project.id+":"+state.detail} project={project} available={availableImages} detail={state.detail}/>}
      <div className="min-w-0"><p className="text-xs font-medium tracking-wide text-[#827572]">{project.kind}</p><h1 ref={heading} tabIndex={-1} className="mt-3 text-[clamp(2.35rem,5.8vw,4.5rem)] font-normal leading-[1.08] tracking-[-0.04em] outline-none">{project.title}<span style={{color:accent}}>.</span></h1><p className="mt-5 max-w-xl text-[17px] leading-[1.65] text-[#514846]">{intro(project)}</p>
       <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3" role="group" aria-label="Explore project details">{details.map(d=><button type="button" key={d.id} aria-expanded={state.detail===d.id} onClick={()=>{setState(s=>({...s,detail:s.detail===d.id?"overview":d.id}));setMore(false);}} className={state.detail===d.id?pink:small}>{d.label} {state.detail===d.id?"−":"+"}</button>)}{project.href&&<a href={project.href} target={project.href.startsWith("http")?"_blank":undefined} rel="noopener noreferrer" className={pink}>Visit project ↗</a>}</div>
       {state.detail!=="overview"&&<motion.div key={state.detail} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} transition={transition} className="mt-4 border-l border-[#cb8da3] pl-4"><p className="text-base leading-relaxed text-[#514846]">{detailText}</p></motion.div>}
