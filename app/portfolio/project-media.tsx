@@ -7,10 +7,7 @@ import type {Project} from "./intent-engine.mjs";
 type Visual={src:string;alt:string;caption:string};
 const elder=(path:string)=>"https://res.cloudinary.com/gz176tbz/image/upload/f_auto,q_auto,w_1000/"+path;
 const gallery:Record<string,Visual[]>={
- designxdm:[
-  {src:"https://www.designxdm.com/images/aboutPage/grid.png",alt:"Visual reference from the DesignXDM website",caption:"Visual reference / DesignXDM website"},
-  {src:"https://www.designxdm.com/images/aboutPage/abstract.png",alt:"Abstract visual reference from DesignXDM",caption:"Visual reference / DesignXDM website"}
- ],
+ designxdm:[],
  unblank:[
   {src:"/hackathon/01.png",alt:"Growth and Friendship student football shirt design",caption:"Growth & Friendship / Student design"},
   {src:"/hackathon/m01.png",alt:"Student research mood board for the Growth and Friendship football shirt",caption:"Research and visual ideation / Student mood board"},
