@@ -1,19 +1,20 @@
 // Explicit, curated destinations only. Model output cannot create external links.
 export type WorkLink={label:string;url:string;kind:"work"|"context"};
 const projectLinks:Record<string,WorkLink[]> = {
- designxdm:[{label:"Explore DesignXDM",url:"https://www.designxdm.com",kind:"work"}],
+ designxdm:[{label:"designxdm.com",url:"https://www.designxdm.com",kind:"work"},{label:"Oxford University Innovation",url:"https://innovation.ox.ac.uk/",kind:"context"}],
  unblank:[{label:"View student work",url:"https://www.unblankthecanvas.com/#student-work",kind:"work"}],
- eldernight:[{label:"Explore Eldernight",url:"https://eldernight.com",kind:"work"}],
+ eldernight:[{label:"eldernight.com",url:"https://eldernight.com",kind:"work"}],
  colab:[{label:"Co:lab innovation platform",url:"https://colab.lynkco.com/",kind:"context"},{label:"About Co:lab",url:"https://colab.lynkco.com/about",kind:"context"}],
  lynk:[{label:"Lynk & Co — brand context",url:"https://www.lynkco.com/en/about",kind:"context"}],
  reports:[{label:"2021 sustainability report — UN Global Compact",url:"https://unglobalcompact.org/participation/report/cop/active/471449",kind:"work"},{label:"2022 sustainability report — Geely",url:"https://www.geely.com/en/news/2023/geely-holding-group-sustainability-report-2022",kind:"work"}],
  field:[{label:"Te-Uhinak — record label",url:"https://hotsak.eus/eu/denda/te-uhinak/",kind:"work"},{label:"Listen to Te-Uhinak",url:"https://music.apple.com/ca/album/te-uhinak/821546036",kind:"work"},{label:"Field recording coverage and videos",url:"https://aboutbasquecountry.eus/2013/11/30/musica-vasco-irlandesa-desde-la-provincia-china-de-zhejiang-con-videos/",kind:"work"}],
  showreel:[{label:"Production showreel",url:"/visuals-video-audio",kind:"work"},{label:"Watch original video",url:"/videos/showreel.mp4",kind:"work"}],
- research:[{label:"Design Issues — published article",url:"https://www.academia.edu/103213518/The_Emergence_of_Chinese_Influenced_Design_as_an_International_Automotive_Design_Language",kind:"work"},{label:"WIRED — expert commentary",url:"https://www.wired.com/story/audi-china-rebrand-four-rings-logo/",kind:"work"}]
+ research:[{label:"Design Issues — published article",url:"https://doi.org/10.1162/desi_a_00576",kind:"work"},{label:"WIRED — expert commentary",url:"https://www.wired.com/story/audi-china-rebrand-four-rings-logo/",kind:"work"}]
 };
 const factLinks:Record<string,WorkLink[]> = {
- "research.publication":[{label:"Read the published article",url:"https://www.academia.edu/103213518/The_Emergence_of_Chinese_Influenced_Design_as_an_International_Automotive_Design_Language",kind:"work"},{label:"MIT Press journal issue",url:"https://www.jstor.org/stable/e48502920",kind:"work"}],
- "research.commentary":[{label:"Read the WIRED interview",url:"https://www.wired.com/story/audi-china-rebrand-four-rings-logo/",kind:"work"}],
+ "designxdm.oui":[{label:"Oxford University Innovation",url:"https://innovation.ox.ac.uk/",kind:"context"},{label:"OUI incubator programme",url:"https://innovation.ox.ac.uk/create-company/incubator-support",kind:"context"},{label:"designxdm.com",url:"https://www.designxdm.com",kind:"work"}],
+ "research.publication":[{label:"Read the published article",url:"https://doi.org/10.1162/desi_a_00576",kind:"work"},{label:"MIT Press journal issue",url:"https://www.jstor.org/stable/e48502920",kind:"work"}],
+ "research.commentary":[{label:"Read the WIRED article",url:"https://www.wired.com/story/audi-china-rebrand-four-rings-logo/",kind:"work"}],
  "field.release":[{label:"Original record label release",url:"https://hotsak.eus/eu/denda/te-uhinak/",kind:"work"},{label:"Listen on Apple Music",url:"https://music.apple.com/ca/album/te-uhinak/821546036",kind:"work"}]
 };
 export function workLinks(project:string,fact?:string):WorkLink[]{return fact&&factLinks[fact]?factLinks[fact]:projectLinks[project]||[];}
