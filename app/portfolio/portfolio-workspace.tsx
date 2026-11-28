@@ -12,7 +12,6 @@ const initialControls:Controls={meaning:3,depth:2,structure:2,discipline:4};
 const accent="#9e365b";
 const soft="text-xs text-[#716660] hover:text-[#9e365b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e365b]";
 const action="text-sm font-medium text-[#9e365b] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e365b]";
-const examples=["How do you combine creativity and AI?","Show me your international brand experience","What have you built yourself?"];
 // Suggested questions are grounded in the existing portfolio, not personal profiles.
 const inquiry:Record<string,string>={
  designxdm:"How do you use AI to support original creative thinking?",
@@ -26,13 +25,6 @@ const inquiry:Record<string,string>={
  showreel:"Show me your generative AI production workflow.",
  research:"How are you exploring the future of AI interfaces?"
 };
-function suggestedQuestions(value:string){
- const q=value.trim();
- if(!q)return examples;
- const plan=planIntent("all",q);
- if(plan.reason.startsWith("No clear subject match"))return examples;
- return plan.ranked.slice(0,3).map(d=>inquiry[d.id]).filter(Boolean);
-}
 const elder="https://res.cloudinary.com/gz176tbz/image/upload/f_auto,q_auto,w_700/";
 const gallery:Record<string,Tile[]>={
  designxdm:[{id:"dx1",project:"designxdm",src:"https://www.designxdm.com/images/aboutPage/grid.png",label:"Visual research",kind:"image"},{id:"dx2",project:"designxdm",src:"https://www.designxdm.com/images/aboutPage/abstract.png",label:"Visual reference",kind:"image"}],
@@ -54,15 +46,15 @@ const defaultIds=["designxdm","unblank","eldernight","showreel","lynk","colab","
 export default function PortfolioWorkspace({availableImages}:{availableImages:string[]}){
  const [draft,setDraft]=useState(""),[brief,setBrief]=useState(""),[narrative,setNarrative]=useState<Narrative|null>(null);
  const [selected,setSelected]=useState<string|null>(null),[tab,setTab]=useState<"selection"|"board">("board"),[panel,setPanel]=useState(true);
- const [controls,setControls]=useState<Controls>(initialControls),[busy,setBusy]=useState(false),[zoom,setZoom]=useState(100),[expanded,setExpanded]=useState(false),[editing,setEditing]=useState(false);
+ const [controls,setControls]=useState<Controls>(initialControls),[busy,setBusy]=useState(false),[zoom,setZoom]=useState(100),[expanded,setExpanded]=useState(false);
  const [saved,setSaved]=useState<string[]>([]),[dossier,setDossier]=useState(false),[about,setAbout]=useState(false);
  const [focus,setFocus]=useState<string|null>(null),[pair,setPair]=useState<string[]>([]),[pairKey,setPairKey]=useState(""),[compareMode,setCompareMode]=useState(false),[pairBusy,setPairBusy]=useState(false),[pairSource,setPairSource]=useState<"local"|"gemini">("local");
  const [revealed,setRevealed]=useState<string[]>([]),[trail,setTrail]=useState<string[]>([]);
  const [lines,setLines]=useState<{id:string;x1:number;y1:number;x2:number;y2:number}[]>([]);
  const [fit,setFit]=useState({width:0,height:0});
- const canvas=useRef<HTMLDivElement>(null),board=useRef<HTMLDivElement>(null);
+ const board=useRef<HTMLDivElement>(null);
  const [canvasNode,setCanvasNode]=useState<HTMLDivElement|null>(null);
- const attachCanvas=useCallback((node:HTMLDivElement|null)=>{canvas.current=node;setCanvasNode(node);},[]);
+ const attachCanvas=useCallback((node:HTMLDivElement|null)=>{setCanvasNode(node);},[]);
  const tileRefs=useRef<Record<string,HTMLButtonElement|null>>({});
  const pairRequest=useRef<AbortController|null>(null),pairSeq=useRef(0);
  const reduced=useReducedMotion(),seq=useRef(0),request=useRef<AbortController|null>(null),input=useRef<HTMLTextAreaElement>(null);
@@ -70,7 +62,6 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  
 
  useEffect(()=>()=>{seq.current++;request.current?.abort();pairSeq.current++;pairRequest.current?.abort();},[]);
- useEffect(()=>{if(editing)input.current?.focus();},[editing]);
  useEffect(()=>{if(window.innerWidth<640)setPanel(false);},[]);
  useEffect(()=>{if(!expanded)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setExpanded(false);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[expanded]);
  const narrativeIds=narrative?Array.from(new Set(narrative.chapters.flatMap(c=>c.facts.map(id=>getFact(id)?.project).filter((id):id is string=>!!id)))):[];
@@ -125,13 +116,13 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function showRelated(id:string){setRevealed(v=>v.includes(id)?v:[...v,id]);}
 
  function stop(){seq.current++;request.current?.abort();setBusy(false);}
- function reset(){stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(true);setExpanded(false);setEditing(false);setControls(initialControls);setPrior([]);setAbout(false);setDossier(false);}
+ function reset(){stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(true);setExpanded(false);setControls(initialControls);setPrior([]);setAbout(false);setDossier(false);}
  function choose(id:string){setSelected(id);setTab("selection");setPanel(true);setAbout(false);setDossier(false);setExpanded(false);}
  function focusProject(id:string){const p=getProject(id);if(!p)return;const first=tilesFor(p,availableImages)[0];if(!ids.includes(id))showRelated(id);clearPair();choose(first.id);setTrail(t=>Array.from(new Set([...t,id])).slice(-5));}
  function undo(){stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft(last.brief);setSelected(null);setTab("board");}
  async function compose(value:string,refine=false){
   const q=value.trim();if(!q)return;const context=refine?brief:"";const combined=context?context+"\nRefinement: "+q:q;stop();clearPair();setFocus(null);setRevealed([]);const ticket=seq.current;const controller=new AbortController();request.current=controller;
-  setPrior(h=>[...h,{brief,narrative}]);setBrief(combined.slice(0,9000));setDraft("");setNarrative(localNarrative(combined));setSelected(null);setPanel(window.innerWidth>=640);setTab("board");setEditing(false);setBusy(true);setAbout(false);setDossier(false);
+  setPrior(h=>[...h,{brief,narrative}]);setBrief(combined.slice(0,9000));setDraft("");setNarrative(localNarrative(combined));setSelected(null);setPanel(window.innerWidth>=640);setTab("board");setBusy(true);setAbout(false);setDossier(false);
   const timeout=setTimeout(()=>controller.abort(),9500);
   try{const r=await fetch("/portfolio/api/narrative",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,context}),signal:controller.signal});if(r.ok){const data=await r.json();if(ticket!==seq.current)return;if(data.source==="gemini"){const valid=validateNarrative(data,combined);if(valid)setNarrative(valid);}}}catch{}finally{clearTimeout(timeout);if(ticket===seq.current)setBusy(false);}
  }
