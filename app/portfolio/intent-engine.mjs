@@ -544,10 +544,10 @@ export function contextText(p,focus,depth){if(depth==="detail")return p.tech;if(
 // No profile, telemetry, external model, or invented claims.
 export function recommendNext(plan, current, visited=[], interest="overview"){
  const edges=related(current);
- const moduleTags=interest==="technology"?["technology","ai"]:interest==="results"?["education","design"]:interest==="role"?["design","technology"]:[];
+ const moduleTags=interest==="visual"?["experiment","design"]:interest==="technology"?["technology","ai"]:interest==="results"?["education","design"]:interest==="role"?["design","technology"]:[];
  const candidates=plan.ranked.filter(d=>d.id!==current&&!visited.includes(d.id)).map((d,i)=>{
    const edge=edges.find(e=>e.id===d.id), p=getProject(d.id);
-   return {id:d.id,score:(plan.ranked.length-i)*2+(edge?40:0)+moduleTags.filter(t=>p.tags.includes(t)).length*9,reason:edge?edge.label:d.reason};
+   return {id:d.id,score:(plan.ranked.length-i)*2+(edge?40:0)+(interest==="visual"&&["eldernight","unblank","designxdm","showreel"].includes(d.id)?18:0)+moduleTags.filter(t=>p.tags.includes(t)).length*9,reason:edge?edge.label:d.reason};
  }).sort((a,b)=>b.score-a.score);
  return candidates[0]||null;
 }

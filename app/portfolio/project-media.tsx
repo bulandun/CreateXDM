@@ -1,5 +1,5 @@
 "use client";
-import {useState} from "react";
+import {useEffect,useState} from "react";
 import Image from "next/image";
 import {motion,useReducedMotion} from "framer-motion";
 import type {Project} from "./intent-engine.mjs";
@@ -24,9 +24,11 @@ const gallery:Record<string,Visual[]>={
  ]
 };
 export function hasVisual(p:Project,available:string[]){return !!(p.video||(p.asset&&available.includes(p.asset))||p.fallback||gallery[p.id]?.length);}
-export default function ProjectMedia({project,available,detail}:{project:Project;available:string[];detail:string}){
+export default function ProjectMedia({project,available,detail,onExplore}:{project:Project;available:string[];detail:string;onExplore:()=>void}){
  const reduced=useReducedMotion();
  const [position,setPosition]=useState(0);
+ const [expanded,setExpanded]=useState(false);
+ useEffect(()=>{if(!expanded)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setExpanded(false);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[expanded]);
  const [failed,setFailed]=useState<string[]>([]);
  const uploaded=project.asset&&available.includes(project.asset)?[{src:project.asset,alt:project.title+" website screenshot",caption:project.title+" / Website"}]:[];
  const extras=gallery[project.id]||[];
@@ -36,9 +38,11 @@ export default function ProjectMedia({project,available,detail}:{project:Project
  if(project.video)return <motion.div initial={reduced?false:{opacity:0}} animate={{opacity:1}}><video src={project.video} controls preload="metadata" playsInline className="aspect-video w-full rounded-sm bg-black" aria-label="Creative technology showreel"/><p className="mt-2 text-xs text-[#746a66]">Creative technology / Showreel</p></motion.div>;
  if(!item)return null;
  return <figure className="m-0 min-w-0">
-  <motion.div key={item.src} initial={reduced?false:{opacity:0,scale:0.985}} animate={{opacity:1,scale:1}} transition={{duration:reduced?0:0.35}} className="relative aspect-[16/11] overflow-hidden rounded-sm bg-[#eee7e1]">
-   <Image src={item.src} alt={item.alt} fill unoptimized={item.src.startsWith("https://")} sizes="(max-width: 640px) 90vw, 480px" className="object-contain" onError={()=>{setFailed(f=>[...f,item.src]);setPosition(0);}}/>
-  </motion.div>
-  <figcaption className="mt-3 flex items-start justify-between gap-3 text-xs leading-relaxed text-[#746a66]"><span>{item.caption}</span>{visuals.length>1&&<button type="button" onClick={()=>setPosition(n=>n+1)} aria-label="Show next project image" className="shrink-0 font-medium text-[#9e365b] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9e365b]">{position%visuals.length+1}/{visuals.length} →</button>}</figcaption>
+  <motion.button type="button" onClick={()=>{setExpanded(v=>!v);if(!expanded)onExplore();}} aria-expanded={expanded} aria-label={(expanded?"Reduce":"Explore")+" image: "+item.alt} layout={!reduced} key={item.src} initial={reduced?false:{opacity:0,scale:0.985}} animate={{opacity:1,scale:1}} transition={{duration:reduced?0:0.35}} className="group relative block aspect-[16/11] w-full cursor-pointer overflow-hidden rounded-sm bg-[#eee7e1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9e365b]">
+   <Image src={item.src} alt={item.alt} fill unoptimized={item.src.startsWith("https://")} sizes="(max-width: 640px) 90vw, 480px" className="object-contain transition-transform duration-500 motion-reduce:transition-none motion-safe:group-hover:scale-[1.025]" onError={()=>{setFailed(f=>[...f,item.src]);setPosition(0);}}/>
+   <span className="absolute bottom-3 right-3 rounded-full bg-[#faf5ef]/95 px-2.5 py-1 text-xs text-[#9e365b]" aria-hidden="true">{expanded?"−":"+"}</span>
+  </motion.button>
+  <figcaption className="mt-3 flex items-start justify-between gap-3 text-xs leading-relaxed text-[#746a66]"><span>{item.caption}</span>{visuals.length>1&&<button type="button" onClick={()=>{setPosition(n=>n+1);onExplore();}} aria-label="Show next project image" className="shrink-0 font-medium text-[#9e365b] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#9e365b]">{position%visuals.length+1}/{visuals.length} →</button>}</figcaption>
+ {expanded&&<motion.div initial={reduced?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} className="mt-4 border-l border-[#cb8da3] pl-4"><p className="text-sm font-medium text-[#514846]">{item.alt}</p><p className="mt-2 text-sm leading-relaxed text-[#655e5c]">{detail==="role"?project.process:detail==="technology"?project.tech:detail==="results"?project.evidence:project.overview}</p><button type="button" onClick={()=>setExpanded(false)} className="mt-3 text-xs text-[#9e365b] underline underline-offset-4">Close image context</button></motion.div>}
  </figure>;
 }

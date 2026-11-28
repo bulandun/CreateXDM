@@ -1,13 +1,13 @@
 "use client";
 
 import {useEffect,useRef,useState,type FormEvent} from "react";
-import {motion,useReducedMotion} from "framer-motion";
+import {motion,AnimatePresence,useReducedMotion} from "framer-motion";
 import ProjectMedia,{hasVisual} from "./project-media";
 import {projects,intentions,planIntent,getProject,recommendNext,type Focus,type Plan,type Project} from "./intent-engine.mjs";
 
 type View="discover"|"project"|"index"|"about";
 type Detail="overview"|"role"|"results"|"technology";
-type State={view:View;plan:Plan;id:string;detail:Detail;visited:string[]};
+type State={view:View;plan:Plan;id:string;detail:Detail;visited:string[];visualInterest?:boolean};
 const initial:State={view:"discover",plan:planIntent(),id:"designxdm",detail:"overview",visited:[]};
 const accent="#9e365b";
 const small="text-sm font-medium text-[#655e5c] transition-colors hover:text-[#9e365b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9e365b]";
@@ -22,12 +22,15 @@ export default function AdaptivePortfolio({availableImages}:{availableImages:str
  const [custom,setCustom]=useState(false);
  const [query,setQuery]=useState("");
  const [more,setMore]=useState(false);
+ const [activity,setActivity]=useState<{label:string;phase:"arranging"|"ready"}|null>(null);
+ const timer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const settle=useRef<ReturnType<typeof setTimeout>|null>(null);
  const heading=useRef<HTMLHeadingElement>(null);
  const input=useRef<HTMLInputElement>(null);
  const reduced=useReducedMotion();
  const first=useRef(true);
  const project=getProject(state.id)!;
- const recommended=recommendNext(state.plan,state.id,state.visited,state.detail);
+ const recommended=recommendNext(state.plan,state.id,state.visited,state.visualInterest&&state.detail==="overview"?"visual":state.detail);
  const next=recommended?getProject(recommended.id):undefined;
  const visual=hasVisual(project,availableImages);
  const transition={duration:reduced?0:0.32};
@@ -42,17 +45,34 @@ export default function AdaptivePortfolio({availableImages}:{availableImages:str
    window.scrollTo({top:0,behavior:"auto"});
  },[welcome,state.view,state.id]);
  useEffect(()=>{if(custom)input.current?.focus();},[custom]);
+ useEffect(()=>()=>{if(timer.current)clearTimeout(timer.current);if(settle.current)clearTimeout(settle.current);},[]);
+ function cancelActivity(){if(timer.current)clearTimeout(timer.current);if(settle.current)clearTimeout(settle.current);setActivity(null);}
+ // Display the operation and result, not a simulated private thought process.
+ function respond(label:string, outcome:string, apply:()=>void){
+   cancelActivity();
+   if(reduced){apply();setActivity({label:outcome,phase:"ready"});settle.current=setTimeout(()=>setActivity(null),1400);return;}
+   setActivity({label,phase:"arranging"});
+   timer.current=setTimeout(()=>{apply();setActivity({label:outcome,phase:"ready"});settle.current=setTimeout(()=>setActivity(null),1550);},280);
+ }
+ function visualExplore(){respond("Exploring visual connections","Related visual work updated",()=>setState(s=>({...s,visualInterest:true})));}
+ function changeDetail(id:Detail){
+   const next=state.detail===id?"overview":id;
+   const name=details.find(d=>d.id===id)?.label||"Overview";
+   respond(next==="overview"?"Simplifying the composition":"Revealing "+name.toLowerCase(),next==="overview"?"Overview restored":name+" and related work updated",()=>{setState(s=>({...s,detail:next}));setMore(false);});
+ }
  function navigate(nextState:State){
    setHistory(h=>[...h,state]);setState(nextState);setCustom(false);setMore(false);
  }
- function back(){if(!history.length){home();return;}setState(history[history.length-1]);setHistory(h=>h.slice(0,-1));setMore(false);setCustom(false);}
- function home(){setWelcome(false);setState(initial);setHistory([]);setQuery("");setCustom(false);setMore(false);}
+ function back(){cancelActivity();if(!history.length){home();return;}setState(history[history.length-1]);setHistory(h=>h.slice(0,-1));setMore(false);setCustom(false);}
+ function home(){cancelActivity();setWelcome(false);setState(initial);setHistory([]);setQuery("");setCustom(false);setMore(false);}
  function explore(focus:Focus,text=""){
    const plan=planIntent(focus,text),id=plan.ranked[0].id;
-   if(focus==="all"&&!text){navigate({...initial,view:"index",plan});return;}
-   navigate({view:"project",plan,id,visited:[id],detail:plan.depth==="detail"?"technology":"overview"});
+   if(focus==="all"&&!text){respond("Assembling the complete collection","All work",()=>navigate({...initial,view:"index",plan}));return;}
+   const selected=getProject(id)!;
+   const focusName=intentions.find(i=>i.id===plan.focus)?.label;
+   respond(text?"Matching your request to the portfolio":"Selecting work for "+focusName?.toLowerCase(),plan.reason.startsWith("No clear subject match")?"A starting point: "+selected.title:"Selected "+selected.title,()=>navigate({view:"project",plan,id,visited:[id],detail:plan.depth==="detail"?"technology":"overview"}));
  }
- function open(id:string){navigate({...state,view:"project",id,detail:"overview",visited:Array.from(new Set([...state.visited,id]))});}
+ function open(id:string){const target=getProject(id);if(!target)return;respond("Connecting to "+target.title,"Now exploring "+target.title,()=>navigate({...state,view:"project",id,detail:"overview",visualInterest:false,visited:Array.from(new Set([...state.visited,id]))}));}
  function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(query.trim())explore("all",query.trim());}
  function intro(p:Project){
    if(state.plan.focus==="ai"||state.plan.focus==="technology")return p.overview+" "+p.tech;
@@ -67,26 +87,26 @@ export default function AdaptivePortfolio({availableImages}:{availableImages:str
   </motion.section>:
   <>
   {state.view!=="discover"&&<header className="flex items-center justify-between gap-5 pt-6 sm:pt-9"><button type="button" onClick={back} className={small}>← Back</button><button type="button" onClick={home} className={small}>Start again</button></header>}
-  <motion.section key={viewKey} initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={transition} className={state.view==="discover"?"flex flex-1 flex-col items-center justify-center pb-12 pt-12 text-center":"flex flex-1 flex-col justify-center py-12 sm:py-16"}>
+  <motion.section key={viewKey} layout={!reduced} initial={reduced?false:{opacity:0,y:8}} animate={{opacity:activity?.phase==="arranging"?0.72:1,y:0}} transition={transition} className={state.view==="discover"?"flex flex-1 flex-col items-center justify-center pb-12 pt-12 text-center":"flex flex-1 flex-col justify-center py-12 sm:py-16"}>
    {state.view==="discover"&&<div className="w-full max-w-[650px]">
     <h1 ref={heading} tabIndex={-1} className="text-[clamp(2.25rem,6vw,4.5rem)] font-normal leading-[1.1] tracking-[-0.04em] outline-none">What would you like<br className="hidden sm:block"/> to see<span style={{color:accent}}>?</span></h1>
     <div className="mx-auto mt-9 flex max-w-lg flex-wrap justify-center gap-3 sm:mt-11" aria-label="Suggested interests">
-     {choices.map(([id,text])=><button type="button" key={id} onClick={()=>explore(id)} className="rounded-full border border-[#d9ceca] bg-transparent px-5 py-2.5 text-sm font-medium text-[#403a38] transition-colors hover:border-[#bd748d] hover:bg-[#f4e4e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#9e365b]">{text}</button>)}
+     {choices.map(([id,text],i)=><motion.button type="button" key={id} initial={reduced?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.25,delay:reduced?0:i*.055}} whileHover={reduced?undefined:{y:-2}} whileTap={reduced?undefined:{scale:.96}} onClick={()=>explore(id)} className="rounded-full border border-[#d9ceca] bg-transparent px-5 py-2.5 text-sm font-medium text-[#403a38] transition-colors hover:border-[#bd748d] hover:bg-[#f4e4e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#9e365b]">{text}</motion.button>)}
     </div>
     <div className="mt-8 flex flex-wrap items-center justify-center gap-6"><button type="button" onClick={()=>explore("all")} className={pink}>Explore everything →</button><button type="button" onClick={()=>setCustom(v=>!v)} aria-expanded={custom} className={small}>{custom?"Close":"Something else?"}</button></div>
     {custom&&<motion.form onSubmit={submit} initial={reduced?false:{opacity:0}} animate={{opacity:1}} className="mx-auto mt-5 flex max-w-md items-center gap-3 border-b border-[#bc969f]"><label htmlFor="portfolio-query" className="sr-only">Describe what you would like to see</label><input ref={input} id="portfolio-query" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tell me what interests you…" maxLength={240} className="min-w-0 flex-1 bg-transparent py-3 text-base text-[#302b29] outline-none placeholder:text-[#827572]"/><button type="submit" disabled={!query.trim()} aria-label="Explore" className={pink+" px-2 py-3 text-xl disabled:opacity-40"}>→</button></motion.form>}
    </div>}
    {state.view==="project"&&<div className="mx-auto w-full max-w-[850px]">
     {state.plan.reason.startsWith("No clear subject match")&&<p className="mb-6 text-sm text-[#655e5c]">I couldn&apos;t find an exact match. Here&apos;s a starting point.</p>}
-    <div className={visual?"grid items-center gap-7 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] sm:gap-12":"mx-auto max-w-[660px]"}>
-     {visual&&<ProjectMedia key={project.id+":"+state.detail} project={project} available={availableImages} detail={state.detail}/>}
+    <motion.div layout={!reduced} transition={transition} className={visual?"grid items-center gap-7 sm:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] sm:gap-12":"mx-auto max-w-[660px]"}>
+     {visual&&<ProjectMedia key={project.id+":"+state.detail} project={project} available={availableImages} detail={state.detail} onExplore={visualExplore}/>}
      <div className="min-w-0"><p className="text-xs font-medium tracking-wide text-[#827572]">{project.kind}</p><h1 ref={heading} tabIndex={-1} className="mt-3 text-[clamp(2.35rem,5.8vw,4.5rem)] font-normal leading-[1.08] tracking-[-0.04em] outline-none">{project.title}<span style={{color:accent}}>.</span></h1><p className="mt-5 max-w-xl text-[17px] leading-[1.65] text-[#514846]">{intro(project)}</p>
-      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3" role="group" aria-label="Explore project details">{details.map(d=><button type="button" key={d.id} aria-expanded={state.detail===d.id} onClick={()=>{setState(s=>({...s,detail:s.detail===d.id?"overview":d.id}));setMore(false);}} className={state.detail===d.id?pink:small}>{d.label} {state.detail===d.id?"−":"+"}</button>)}{project.href&&<a href={project.href} target={project.href.startsWith("http")?"_blank":undefined} rel="noopener noreferrer" className={pink}>Visit project ↗</a>}</div>
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3" role="group" aria-label="Explore project details">{details.map(d=><button type="button" key={d.id} aria-expanded={state.detail===d.id} onClick={()=>changeDetail(d.id)} className={state.detail===d.id?pink:small}>{d.label} {state.detail===d.id?"−":"+"}</button>)}{project.href&&<a href={project.href} target={project.href.startsWith("http")?"_blank":undefined} rel="noopener noreferrer" className={pink}>Visit project ↗</a>}</div>
       {state.detail!=="overview"&&<motion.div key={state.detail} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} transition={transition} className="mt-4 border-l border-[#cb8da3] pl-4"><p className="text-base leading-relaxed text-[#514846]">{detailText}</p></motion.div>}
      </div>
-    </div>
+    </motion.div>
     <div className="mx-auto mt-12 max-w-[660px] border-t border-[#e1d6d0] pt-6 sm:mt-16">
-     {next&&<div><p className="text-xs text-[#827572]">You might also like</p><button type="button" onClick={()=>open(next.id)} className="mt-2 flex w-full items-center justify-between gap-4 text-left text-xl font-medium tracking-tight transition-colors hover:text-[#9e365b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9e365b]"><span>{next.title}</span><span style={{color:accent}} aria-hidden="true">→</span></button><p className="mt-1 text-xs leading-relaxed text-[#827572]">{recommended?.reason}</p></div>}
+     {next&&<motion.div key={next.id} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} transition={transition}><p className="text-xs text-[#827572]">{state.visualInterest?"A visual connection":"You might also like"}</p><button type="button" onClick={()=>open(next.id)} className="mt-2 flex w-full items-center justify-between gap-4 text-left text-xl font-medium tracking-tight transition-colors hover:text-[#9e365b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9e365b]"><span>{next.title}</span><span style={{color:accent}} aria-hidden="true">→</span></button><p className="mt-1 text-xs leading-relaxed text-[#827572]">{recommended?.reason}</p></motion.div>}
      <div className="mt-6 flex flex-wrap gap-6">{state.plan.ranked.some(d=>d.id!==state.id&&d.id!==next?.id)&&<button type="button" onClick={()=>setMore(v=>!v)} aria-expanded={more} className={small}>{more?"Show less":"More suggestions"}</button>}<button type="button" onClick={()=>navigate({...state,view:"index"})} className={small}>All work</button><button type="button" onClick={()=>navigate({...state,view:"about"})} className={small}>About me</button></div>
      {more&&<motion.div initial={reduced?false:{opacity:0}} animate={{opacity:1}} className="mt-4 flex flex-col items-start gap-3">{state.plan.ranked.filter(d=>d.id!==state.id&&d.id!==next?.id&&!state.visited.includes(d.id)).slice(0,3).map(d=><button type="button" key={d.id} onClick={()=>open(d.id)} className={pink}>{getProject(d.id)?.title} →</button>)}{!state.plan.ranked.some(d=>d.id!==state.id&&d.id!==next?.id&&!state.visited.includes(d.id))&&<p className="text-sm text-[#655e5c]">You&apos;ve explored these suggestions. View all work to revisit a project.</p>}</motion.div>}
     </div>
@@ -95,5 +115,11 @@ export default function AdaptivePortfolio({availableImages}:{availableImages:str
    {state.view==="about"&&<div className="mx-auto max-w-[660px]"><h1 ref={heading} tabIndex={-1} className="text-[clamp(2.4rem,6vw,4.2rem)] font-normal tracking-[-0.04em] outline-none">Brendan Donnelly<span style={{color:accent}}>.</span></h1><p className="mt-6 text-lg leading-relaxed text-[#514846]">Creative practitioner and founder with international experience across brand innovation, film, interactive design and emerging technology.</p><p className="mt-4 text-base leading-relaxed text-[#514846]">MSc, University of Oxford · MA, Graphic Design · BA, Fine Art. Published in MIT Press&apos;s Design Issues and contributed expert commentary to WIRED.</p><a href="mailto:brendan@designxdm.com" className={pink+" mt-6 inline-block"}>Get in touch ↗</a><details className="mt-10 text-sm text-[#655e5c]"><summary className="cursor-pointer">About this interface</summary><p className="mt-3 leading-relaxed">An experiment in warm minimalism, modular composition and invisible intelligence. This prototype uses local intent matching and curated project relationships to recommend work. No live AI model or visitor tracking is used by this feature.</p></details></div>}
   </motion.section>
   </>}
+  <div role="status" aria-live="polite" aria-atomic="true" className="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 sm:bottom-7">
+   <AnimatePresence>{activity&&<motion.div key={activity.label} initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={reduced?{opacity:0}:{opacity:0,y:5}} transition={{duration:reduced?0:.18}} className="flex max-w-full items-center gap-3 rounded-full border border-[#e7cbd4] bg-[#faf5ef] px-4 py-2.5 text-xs text-[#75455a] shadow-[0_4px_20px_rgba(100,54,70,0.06)]">
+    <span className="relative flex h-4 w-4 shrink-0 items-center justify-center" aria-hidden="true">{activity.phase==="arranging"?[0,1,2].map(i=><motion.span key={i} className="absolute h-1.5 w-1.5 rounded-full bg-[#bd7090]" animate={reduced?{opacity:1}:{x:[0,(i-1)*6,0],y:[0,i===1?-4:3,0],opacity:[.55,1,.55]}} transition={reduced?{duration:0}:{duration:.75,repeat:Infinity,delay:i*.08}}/>):<span className="h-2 w-2 rounded-full bg-[#9e365b]"/>}</span>
+    <span className="min-w-0">{activity.label}</span>
+   </motion.div>}</AnimatePresence>
+  </div>
  </div>;
 }
