@@ -53,7 +53,7 @@ function TileContent({tile,p}:{tile:Tile;p:Project}){
 const defaultIds=["designxdm","unblank","eldernight","showreel","lynk","colab","field","geely","reports","research"];
 export default function PortfolioWorkspace({availableImages}:{availableImages:string[]}){
  const [draft,setDraft]=useState(""),[brief,setBrief]=useState(""),[narrative,setNarrative]=useState<Narrative|null>(null);
- const [selected,setSelected]=useState<string|null>(null),[tab,setTab]=useState<"selection"|"board">("board"),[panel,setPanel]=useState(true);
+ const [selected,setSelected]=useState<string|null>(null),[tab,setTab]=useState<"selection"|"board">("board"),[panel,setPanel]=useState(false);
  const [busy,setBusy]=useState(false),[zoom,setZoom]=useState(100),[expanded,setExpanded]=useState(false);
  const [saved,setSaved]=useState<string[]>([]),[dossier,setDossier]=useState(false),[about,setAbout]=useState(false);
  const [focus,setFocus]=useState<string|null>(null),[pair,setPair]=useState<string[]>([]),[pairKey,setPairKey]=useState(""),[compareMode,setCompareMode]=useState(false),[pairBusy,setPairBusy]=useState(false),[pairSource,setPairSource]=useState<"local"|"gemini">("local");
@@ -71,7 +71,6 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  
 
  useEffect(()=>()=>{seq.current++;request.current?.abort();pairSeq.current++;pairRequest.current?.abort();},[]);
- useEffect(()=>{if(window.innerWidth<640)setPanel(false);},[]);
  useEffect(()=>{if(!expanded)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setExpanded(false);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[expanded]);
  const narrativeIds=narrative?Array.from(new Set(narrative.chapters.flatMap(c=>c.facts.map(id=>getFact(id)?.project).filter((id):id is string=>!!id)))):[];
  const ranked=brief&&narrativeIds.length?narrativeIds:brief?planIntent("all",brief).ranked.map(d=>d.id):defaultIds;
@@ -140,13 +139,13 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function showRelated(id:string){setRevealed(v=>v.includes(id)?v:[...v,id]);}
 
  function stop(){seq.current++;request.current?.abort();setBusy(false);}
- function reset(){setMoreEvidence(false);stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(true);setExpanded(false);setPrior([]);setAbout(false);setDossier(false);}
+ function reset(){setMoreEvidence(false);stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(false);setExpanded(false);setPrior([]);setAbout(false);setDossier(false);}
  function choose(id:string){setSelected(id);setTab("selection");setPanel(true);setAbout(false);setDossier(false);setExpanded(false);}
  function focusProject(id:string){const p=getProject(id);if(!p)return;const first=tilesFor(p,availableImages)[0];if(!ids.includes(id))showRelated(id);clearPair();choose(first.id);setTrail(t=>Array.from(new Set([...t,id])).slice(-5));}
- function undo(){stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft("");setSelected(null);setTab("board");}
+ function undo(){stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft("");setSelected(null);setTab("board");setPanel(false);}
  async function compose(value:string,refine=false){
   const q=value.trim();if(!q)return;setMoreEvidence(false);const context=refine?brief.slice(-6000):"";const combined=context?context+"\nRefinement: "+q:q;stop();clearPair();setFocus(null);setRevealed([]);const ticket=seq.current;const controller=new AbortController();request.current=controller;
-  setPrior(h=>[...h,{brief,narrative}]);setBrief(combined.slice(-9000));setDraft("");setNarrative(localNarrative(q,context,trail));setSelected(null);setPanel(window.innerWidth>=640);setTab("board");setBusy(true);setAbout(false);setDossier(false);
+  setPrior(h=>[...h,{brief,narrative}]);setBrief(combined.slice(-9000));setDraft("");setNarrative(localNarrative(q,context,trail));setSelected(null);setPanel(false);setTab("board");setBusy(true);setAbout(false);setDossier(false);
   const timeout=setTimeout(()=>controller.abort(),9500);
   try{const r=await fetch("/portfolio/api/narrative",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,context,visited:trail,selected:tile?.fact||""}),signal:controller.signal});if(r.ok){const data=await r.json();if(ticket!==seq.current)return;if(data.source==="gemini"){const valid=validateNarrative(data,combined);if(valid)setNarrative(valid);}}}catch{}finally{clearTimeout(timeout);if(ticket===seq.current)setBusy(false);}
  }
