@@ -1,0 +1,10 @@
+export type Format="editorial"|"visual"|"evidence";
+export interface Fact{id:string;project:string;title:string;field:"overview"|"process"|"evidence"|"tech";text:string}
+export interface Chapter{heading:string;connection:string;format:Format;facts:string[]}
+export interface Narrative{title:string;intro:string;chapters:Chapter[];gaps:string[];source:"gemini"|"local"}
+export const fields:string[];
+export const formats:Format[];
+export const facts:Fact[];
+export function getFact(id:string):Fact|undefined;
+export function localNarrative(query:string):Narrative;
+export function validateNarrative(input:unknown,query:string):Narrative|null;
