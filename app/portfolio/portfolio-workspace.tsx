@@ -3,12 +3,10 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import Image from "next/image";
 import {motion,AnimatePresence,useReducedMotion} from "framer-motion";
 import {projects,getProject,related,planIntent,type Project} from "./intent-engine.mjs";
-import {getFact,localNarrative,validateNarrative,type Narrative} from "./narrative-engine.mjs";
+import {getFact,projectFacts,localNarrative,validateNarrative,type Narrative} from "./narrative-engine.mjs";
 import ProjectMedia,{hasVisual} from "./project-media";
 import {candidatesFor,suggestConcepts} from "./canvas-engine.mjs";
-type Tile={id:string;project:string;src?:string;video?:string;label:string;kind:"image"|"video"|"text"|"evidence"};
-type Controls={meaning:number;depth:number;structure:number;discipline:number};
-const initialControls:Controls={meaning:3,depth:2,structure:2,discipline:4};
+type Tile={id:string;project:string;src?:string;video?:string;label:string;kind:"image"|"video"|"text"|"evidence";fact?:string};
 const accent="#9e365b";
 const soft="text-xs text-[#716660] hover:text-[#9e365b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e365b]";
 const action="text-sm font-medium text-[#9e365b] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e365b]";
@@ -34,7 +32,9 @@ const gallery:Record<string,Tile[]>={
 };
 function tilesFor(p:Project,available:string[]):Tile[]{
  const asset=p.asset&&available.includes(p.asset)?[{id:p.id+"-screen",project:p.id,src:p.asset,label:p.title+" screenshot",kind:"image" as const}]:[];
- return [...asset,...(gallery[p.id]||[]),{id:p.id+"-text",project:p.id,label:p.headline,kind:"text"},{id:p.id+"-evidence",project:p.id,label:p.evidence,kind:"evidence"}];
+ const extra=projectFacts(p.id).filter(f=>f.label).map(f=>({id:f.id,project:p.id,label:f.label!,kind:"evidence" as const,fact:f.id}));
+ const visuals=[...asset,...(gallery[p.id]||[])];
+ return [...visuals,{id:p.id+"-text",project:p.id,label:p.headline,kind:"text"},{id:p.id+"-evidence",project:p.id,label:p.evidence,kind:"evidence",fact:p.id+".evidence"},...extra];
 }
 function TileContent({tile,p}:{tile:Tile;p:Project}){
  const [failed,setFailed]=useState(false);
@@ -46,7 +46,7 @@ const defaultIds=["designxdm","unblank","eldernight","showreel","lynk","colab","
 export default function PortfolioWorkspace({availableImages}:{availableImages:string[]}){
  const [draft,setDraft]=useState(""),[brief,setBrief]=useState(""),[narrative,setNarrative]=useState<Narrative|null>(null);
  const [selected,setSelected]=useState<string|null>(null),[tab,setTab]=useState<"selection"|"board">("board"),[panel,setPanel]=useState(true);
- const [controls,setControls]=useState<Controls>(initialControls),[busy,setBusy]=useState(false),[zoom,setZoom]=useState(100),[expanded,setExpanded]=useState(false);
+ const [busy,setBusy]=useState(false),[zoom,setZoom]=useState(100),[expanded,setExpanded]=useState(false);
  const [saved,setSaved]=useState<string[]>([]),[dossier,setDossier]=useState(false),[about,setAbout]=useState(false);
  const [focus,setFocus]=useState<string|null>(null),[pair,setPair]=useState<string[]>([]),[pairKey,setPairKey]=useState(""),[compareMode,setCompareMode]=useState(false),[pairBusy,setPairBusy]=useState(false),[pairSource,setPairSource]=useState<"local"|"gemini">("local");
  const [revealed,setRevealed]=useState<string[]>([]),[trail,setTrail]=useState<string[]>([]);
@@ -66,15 +66,21 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  useEffect(()=>{if(!expanded)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setExpanded(false);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[expanded]);
  const narrativeIds=narrative?Array.from(new Set(narrative.chapters.flatMap(c=>c.facts.map(id=>getFact(id)?.project).filter((id):id is string=>!!id)))):[];
  const ranked=brief?Array.from(new Set([...narrativeIds,...planIntent("all",brief).ranked.map(d=>d.id)])):defaultIds;
- const count=controls.discipline>=4?3:controls.discipline>=2?5:8;
- const priority=pair.length===2?[...pair,...suggestConcepts(pair)]:focus?[focus,...suggestConcepts([focus])]:brief&&narrativeIds.length&&controls.discipline>=4?narrativeIds:ranked;
- const primaryIds=priority.slice(0,count);
+ const priority=pair.length===2?[...pair,...suggestConcepts(pair)]:focus?[focus,...suggestConcepts([focus])]:ranked;
+ const primaryIds=priority.slice(0,pair.length===2?4:5);
  const ids=Array.from(new Set([...primaryIds,...saved,...revealed])).slice(0,10);
- const groups=ids.map(id=>tilesFor(getProject(id)!,availableImages));
+ const referenced=new Set(narrative?.chapters.flatMap(c=>c.facts)||[]);
+ const groups=ids.map(id=>{
+  const group=tilesFor(getProject(id)!,availableImages);
+  const visual=group.find(t=>t.kind==="image"||t.kind==="video");
+  const proof=group.filter(t=>t.kind==="evidence").sort((a,b)=>Number(referenced.has(b.fact||""))-Number(referenced.has(a.fact||"")));
+  const selected=proof.filter(t=>referenced.has(t.fact||""));
+  const evidence=selected.length?selected:proof;
+  return [...(visual?[visual]:[]),...evidence,...proof.filter(t=>!evidence.includes(t)),...group.filter(t=>t.kind==="text")];
+ });
  const boardTiles:Tile[]=[];
- const per=controls.depth>=4?4:controls.depth>=2?2:1;
- for(let i=0;i<per;i++){for(const group of groups){const source=controls.meaning>=4?[...group].sort((a,b)=>Number(b.kind==="evidence")-Number(a.kind==="evidence")):group;if(source[i])boardTiles.push(source[i]);}}
- const all=boardTiles.slice(0,16);
+ for(let i=0;i<3;i++)for(const group of groups)if(group[i])boardTiles.push(group[i]);
+ const all=boardTiles.slice(0,15);
  const candidates=pair.length===2?candidatesFor(pair):[];
  const connection=candidates.find(c=>c.key===pairKey)||candidates[0];
  const pairProjects=pair.map(getProject).filter((p):p is Project=>!!p);
@@ -99,7 +105,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
    };
    let frame=0;const until=performance.now()+500;const tick=()=>{update();if(performance.now()<until)frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);
    const observer=new ResizeObserver(update);observer.observe(el);return()=>{cancelAnimationFrame(frame);observer.disconnect();};
- },[signature,selected,selectionProject,tab,about,dossier,pair.join(":"),zoom,controls.structure,fit.width,fit.height,panel]);
+ },[signature,selected,selectionProject,tab,about,dossier,pair.join(":"),zoom,fit.width,fit.height,panel]);
  function stopPair(){pairSeq.current++;pairRequest.current?.abort();setPairBusy(false);}
  function clearPair(){stopPair();setPair([]);setPairKey("");setCompareMode(false);setPairSource("local");}
  async function connect(a:string,b:string){
@@ -116,7 +122,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function showRelated(id:string){setRevealed(v=>v.includes(id)?v:[...v,id]);}
 
  function stop(){seq.current++;request.current?.abort();setBusy(false);}
- function reset(){stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(true);setExpanded(false);setControls(initialControls);setPrior([]);setAbout(false);setDossier(false);}
+ function reset(){stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(true);setExpanded(false);setPrior([]);setAbout(false);setDossier(false);}
  function choose(id:string){setSelected(id);setTab("selection");setPanel(true);setAbout(false);setDossier(false);setExpanded(false);}
  function focusProject(id:string){const p=getProject(id);if(!p)return;const first=tilesFor(p,availableImages)[0];if(!ids.includes(id))showRelated(id);clearPair();choose(first.id);setTrail(t=>Array.from(new Set([...t,id])).slice(-5));}
  function undo(){stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft(last.brief);setSelected(null);setTab("board");}
@@ -128,9 +134,9 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  }
  function submit(e:FormEvent){e.preventDefault();void compose(draft,!!brief);}
  function toggleSave(id:string){setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);}
- const columns=fit.width<450?2:controls.structure>=4?3:controls.structure>=2?4:5;
+ const columns=fit.width<450?2:fit.width<850?3:4;
  const canvasScale=zoom/100;
- const rows=Math.max(1,Math.ceil((all.length+(controls.structure<4&&columns>2?1:0))/columns));
+ const rows=Math.max(1,Math.ceil((all.length+(columns>2?1:0))/columns));
  const tileHeight=fit.height>100&&zoom===100?Math.max(76,Math.floor((fit.height-28-(rows-1)*12)/rows)):undefined;
  return <div className="flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#f8f4ed] text-[#302b29]" style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
  <div className="flex min-h-0 flex-1 flex-col">
@@ -157,15 +163,11 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   <div ref={attachCanvas} className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-sm" aria-label="Adaptive visual portfolio canvas">
    <motion.div ref={board} layout={!reduced} className="relative mx-auto grid min-h-full content-center items-start gap-2 px-2 py-3 sm:gap-3 sm:px-4" style={{gridTemplateColumns:"repeat("+columns+", minmax(0,1fr))",width:canvasScale*100+"%",minWidth:columns*78+"px"}}>
     <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden="true">{lines.map(l=><motion.path key={l.id} d={"M "+l.x1+" "+l.y1+" C "+l.x1+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+l.y2} fill="none" stroke="#9e365b" strokeWidth="1.5" strokeDasharray="5 5" initial={reduced?false:{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:.8}} transition={{duration:reduced?0:.5}}/>)}</svg>
-    <AnimatePresence initial={false}>{all.map((t,i)=>{const p=getProject(t.project)!;const active=selected===t.id||pair.includes(t.project);const connected=links.some(r=>r.id===t.project);const featured=i===0&&controls.structure<4&&columns>2;return <motion.button ref={el=>{tileRefs.current[t.id]=el;}} layout={!reduced} key={t.id} initial={reduced?false:{opacity:0,scale:.91,y:12}} animate={{y:0,opacity:pair.length===2&&!pair.includes(t.project)?0.38:selectionProject&&tab==="selection"&&!active&&!connected&&t.project!==selectionProject?0.54:1,scale:1}} exit={{opacity:0,scale:.96}} transition={{duration:reduced?0:.36,delay:reduced?0:Math.min(i*.045,.3)}} onClick={e=>selectTile(t,e.shiftKey)} onDoubleClick={()=>enterFocus(t.project)} aria-label={p.title+": "+t.label} aria-pressed={active} className={"group relative min-w-0 overflow-hidden text-left outline-none focus-visible:ring-2 focus-visible:ring-[#9e365b] "+(active?"ring-2 ring-[#9e365b] ring-offset-2 ring-offset-[#f8f4ed]":"")} style={{gridColumn:featured?"span 2":"span 1"}}><div className="relative overflow-hidden bg-[#e9e0d6]" style={{aspectRatio:tileHeight?undefined:featured?"2.15":controls.structure>=4?"1.5":i%3===0?"1.7":"1.38",height:tileHeight||undefined}}><TileContent key={t.id} tile={t} p={p}/>{connected&&!active&&tab==="selection"&&pair.length!==2&&<span className="absolute left-1.5 top-1.5 rounded-full bg-[#faf7f2]/95 px-2 py-1 text-[9px] text-[#9e365b]">✦ Connected</span>}{pair.includes(t.project)&&<span className="absolute left-1.5 top-1.5 rounded-full bg-[#9e365b] px-2 py-1 text-[9px] text-white">{pair.indexOf(t.project)+1}</span>}{t.video&&<span className="absolute inset-0 flex items-center justify-center text-2xl text-white">▶</span>}<span className="absolute bottom-0 left-0 right-0 bg-[#302b29]/70 px-2 py-1.5 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{p.title} · {t.label}</span></div></motion.button>;})}</AnimatePresence>
+    <AnimatePresence initial={false}>{all.map((t,i)=>{const p=getProject(t.project)!;const active=selected===t.id||pair.includes(t.project);const connected=links.some(r=>r.id===t.project);const featured=i===0&&columns>2&&(t.kind==="image"||t.kind==="video");return <motion.button ref={el=>{tileRefs.current[t.id]=el;}} layout={!reduced} key={t.id} initial={reduced?false:{opacity:0,scale:.91,y:12}} animate={{y:0,opacity:pair.length===2&&!pair.includes(t.project)?0.38:selectionProject&&tab==="selection"&&!active&&!connected&&t.project!==selectionProject?0.78:1,scale:1}} exit={{opacity:0,scale:.96}} transition={{duration:reduced?0:.36,delay:reduced?0:Math.min(i*.045,.3)}} onClick={e=>selectTile(t,e.shiftKey)} onDoubleClick={()=>enterFocus(t.project)} aria-label={p.title+": "+t.label} aria-pressed={active} className={"group relative min-w-0 overflow-hidden text-left outline-none focus-visible:ring-2 focus-visible:ring-[#9e365b] "+(active?"ring-2 ring-[#9e365b] ring-offset-2 ring-offset-[#f8f4ed]":"")} style={{gridColumn:featured?"span 2":"span 1"}}><div className="relative overflow-hidden bg-[#e9e0d6]" style={{aspectRatio:tileHeight?undefined:featured?"2.15":i%3===0?"1.7":"1.38",height:tileHeight||undefined}}><TileContent key={t.id} tile={t} p={p}/>{connected&&!active&&tab==="selection"&&pair.length!==2&&<span className="absolute left-1.5 top-1.5 rounded-full bg-[#faf7f2]/95 px-2 py-1 text-[9px] text-[#9e365b]">✦ Connected</span>}{pair.includes(t.project)&&<span className="absolute left-1.5 top-1.5 rounded-full bg-[#9e365b] px-2 py-1 text-[9px] text-white">{pair.indexOf(t.project)+1}</span>}{t.video&&<span className="absolute inset-0 flex items-center justify-center text-2xl text-white">▶</span>}<span className="absolute bottom-0 left-0 right-0 bg-[#302b29]/70 px-2 py-1.5 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{p.title} · {t.label}</span></div></motion.button>;})}</AnimatePresence>
    </motion.div>
    {(busy||pairBusy)&&<div role="status" className="pointer-events-none sticky bottom-2 mx-auto flex w-fit items-center gap-2 rounded-full border border-[#e4c5d0] bg-[#faf5ef] px-3 py-2 text-xs text-[#9e365b]">{[0,1,2].map(i=><motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-[#b66c89]" animate={reduced?{opacity:1}:{opacity:[.3,1,.3],y:[0,-3,0]}} transition={{duration:.7,repeat:reduced?0:Infinity,delay:i*.1}}/>)}<span>{pairBusy?"Finding a documented connection…":"Recomposing your exhibition…"}</span></div>}
   </div>
   <div className="flex shrink-0 items-center justify-between gap-2 px-2 pb-2 text-xs text-[#716660]">{compareMode?<span className="text-[#9e365b]">Select a second project to connect it. <button onClick={()=>setCompareMode(false)} className={soft}>Cancel</button></span>:pair.length===2?<span className="text-[#9e365b]">Exploring a connection. <button onClick={()=>{clearPair();setTab("board");}} className={soft}>Clear</button></span>:focus?<span>Focused on {getProject(focus)?.title}. <button onClick={()=>setFocus(null)} className={soft}>Show wider work</button></span>:<span>Double-click to focus · Shift-click to connect</span>}{trail.length>0&&<button onClick={()=>{setPanel(true);setDossier(true);setAbout(false);}} className={soft}>Exploration trail · {trail.length}</button>}</div>
-  <div className="shrink-0 rounded-md border border-[#e1d5ce] bg-[#faf7f2] px-3 py-2">
-   <div className="flex items-center justify-between"><span className="text-[11px] font-medium">Exploration controls</span><span className="hidden text-[10px] text-[#827572] sm:inline">Adjust the composition, not the content</span></div>
-   <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">{(["meaning","depth","structure","discipline"] as const).map(key=><label key={key} className="min-w-0 text-[10px] capitalize text-[#716660]" title={{meaning:"Prioritise evidence and outcomes",depth:"Number of fragments per project",structure:"Regularity and size of the layout",discipline:"Limit the number of projects"}[key]}>{key}<div className="flex items-center gap-1"><input type="range" min={0} max={5} step={1} value={controls[key]} onChange={e=>setControls(s=>({...s,[key]:Number(e.target.value)}))} className="h-4 w-full min-w-0 accent-[#9e365b]"/><span className="w-3 text-[#9e365b]">{controls[key]}</span></div></label>)}</div>
-  </div>
   <div className="flex shrink-0 items-center justify-between gap-2 px-1 pt-2 text-[10px] text-[#716660]"><button className={soft} onClick={()=>{setDossier(v=>!v);setPanel(true);setAbout(false);}}>Dossier · {saved.length}</button><button className={soft} onClick={()=>setPanel(v=>!v)}>{panel?"Hide":"Show"} intelligence</button><div className="flex items-center gap-2"><button aria-label="Zoom out" onClick={()=>setZoom(v=>Math.max(70,v-10))} className={soft}>−</button><span>{zoom}%</span><button aria-label="Zoom in" onClick={()=>setZoom(v=>Math.min(160,v+10))} className={soft}>+</button></div></div>
  </section>
  <AnimatePresence>{panel&&<motion.aside initial={reduced?false:{opacity:0,x:10}} animate={{opacity:1,x:0}} exit={{opacity:0}} transition={{duration:reduced?0:.22}} className="absolute inset-y-2 right-2 z-20 flex w-[min(90vw,340px)] flex-col overflow-hidden rounded-lg border border-[#e0d4ca] bg-[#faf7f2] shadow-[0_3px_18px_rgba(62,44,37,.07)] sm:static sm:z-auto sm:w-[300px] sm:shrink-0 lg:w-[350px]">
@@ -179,12 +181,12 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
     {pairProjects.map(p=><div key={p.id} className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">{p.title} · Evidence</h3><p className="mt-2 text-sm leading-relaxed text-[#9e365b]">{p.evidence}</p></div>)}
     <button onClick={()=>void compose("Explore the connection between "+pairProjects.map(p=>p.title).join(" and ")+" in the context of creative practice",true)} className="mt-5 w-full bg-[#efdee3] px-3 py-2 text-left text-xs font-medium text-[#9e365b]">✦ Compose a narrative from this connection</button><p className="mt-3 text-[10px] text-[#716660]">{pairBusy?"Interpreting documented relationships…":pairSource==="gemini"?"Gemini selected this documented connection.":"Connection from the portfolio knowledge model."}</p><button onClick={()=>clearPair()} className={soft+" mt-4"}>Clear connection ×</button></>:
    tab==="selection"&&project&&tile?<><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] uppercase tracking-wider text-[#9e365b]">Selected work</p><h2 className="mt-1 text-xl font-medium tracking-tight">{project.title}</h2><p className="mt-1 text-xs text-[#716660]">{project.kind}</p></div><button className={soft} onClick={()=>toggleSave(project.id)}>{saved.includes(project.id)?"Saved ✓":"+ Save"}</button></div>
-    <div className="relative mt-4 aspect-video overflow-hidden bg-[#e9e0d6]"><TileContent key={"detail"+tile.id} tile={tile} p={project}/></div><p className="mt-2 text-xs text-[#716660]">{tile.label}</p>
+    <div className="relative mt-4 aspect-video overflow-hidden bg-[#e9e0d6]"><TileContent key={"detail"+tile.id} tile={tile} p={project}/></div><p className="mt-2 text-xs text-[#716660]">{tile.fact?getFact(tile.fact)?.text||tile.label:tile.label}</p>
     <button onClick={()=>enterFocus(project.id)} className="mt-3 w-full rounded-sm bg-[#efdee3] px-3 py-2 text-left text-xs font-medium text-[#9e365b]">✦ Recompose around this work</button><div className="mt-2 flex flex-wrap gap-3"><button onClick={()=>setCompareMode(v=>!v)} className={action}>{compareMode?"Choose a second project…":"Connect to another work ↔"}</button><button onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded} className={soft}>{expanded?"Less detail −":"More detail +"}</button></div>
     {expanded&&<div className="mt-4 border-t border-[#e0d4ca] pt-3">{hasVisual(project,availableImages)&&<ProjectMedia project={project} available={availableImages} detail="overview" onExplore={()=>{}}/>}<h3 className="mt-3 text-xs font-medium">Technology and approach</h3><p className="mt-2 text-sm leading-relaxed text-[#514846]">{project.tech}</p></div>}
     <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">Meaning</h3><p className="mt-2 text-sm leading-relaxed text-[#514846]">{chosenChapter?.connection||project.overview}</p></div>
     <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">My role</h3><p className="mt-2 text-sm leading-relaxed text-[#514846]">{project.process}</p></div>
-    <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">Evidence</h3><p className="mt-2 text-sm leading-relaxed text-[#9e365b]">{project.evidence}</p></div>
+    <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">Evidence</h3><p className="mt-2 text-sm leading-relaxed text-[#9e365b]">{project.evidence}</p><div className="mt-3 space-y-3">{projectFacts(project.id).filter(f=>f.label&&f.id!==tile.fact).map(f=><div key={f.id}><p className="text-xs font-medium text-[#9e365b]">{f.label}</p><p className="mt-1 text-xs leading-relaxed text-[#514846]">{f.text}</p></div>)}</div></div>
     <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">Connections</h3><div className="mt-2 space-y-3">{links.map(r=><div key={r.id}><button onClick={()=>void connect(project.id,r.id)} className={action}>{getProject(r.id)?.title} ↗</button><p className="mt-1 text-xs leading-relaxed text-[#716660]">{r.reason}</p>{!ids.includes(r.id)&&<button className={soft+" mt-1"} onClick={()=>showRelated(r.id)}>Reveal on canvas +</button>}</div>)}</div></div>
     {nextQuestions.length>0&&<div className="mt-4 border-t border-[#e0d4ca] pt-3"><p className="text-[10px] uppercase tracking-wider text-[#9e365b]">Explore a little further</p>{nextQuestions.map(q=><button key={q} onClick={()=>void compose(q,true)} className={action+" mt-2 block text-left leading-relaxed"}>{q} ↗</button>)}</div>}
     {project.href&&<a href={project.href} target="_blank" rel="noopener noreferrer" className={action+" mt-4 inline-block"}>Visit project ↗</a>}
