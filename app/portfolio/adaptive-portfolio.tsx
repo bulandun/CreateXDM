@@ -1,113 +1,91 @@
 "use client";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import {useEffect,useRef,useState,type FormEvent} from "react";
+import {motion,useReducedMotion} from "framer-motion";
+import Image from "next/image";
+import {projects,intentions,planIntent,getProject,related,contextText,type Focus,type Depth,type Project,type Decision} from "./intent-engine.mjs";
 
-const cases = [
- {id:"designxdm",name:"DesignXDM",kind:"Generative AI / Conceptual design",color:"#ff86b8",mark:"◇",summary:"Meaningful visual discovery, not just faster image generation.",evidence:"50,000+ uses of an early design GPT; twice GPT of the Week.",process:"Hands-on generative AI workflows, reference curation, conceptual design, rapid prototyping, provenance and creative judgement. Designed to help creative teams move from brief to meaningful visual direction.",href:"https://www.designxdm.com"},
- {id:"unblank",name:"Unblank the Canvas",kind:"Experiential / Design",color:"#a8ff43",mark:"▦",summary:"A creative hackathon that turns research into original design.",evidence:"35 students in 11 teams at Wychwood School.",process:"Designed briefs, facilitated the four-stage creative process and developed an Adobe Express football-shirt design add-on.",href:"/#student-work"},
- {id:"eldernight",name:"Eldernight",kind:"Interactive / Art direction",color:"#ffe24e",mark:"✦",summary:"Retro fantasy worlds and playable interactive experiments.",evidence:"Interactive game prototypes and original visual direction.",process:"Pixel-art world-building, AI-assisted development and rapid game prototyping.",href:"https://eldernight.com"},
- {id:"lynk",name:"Lynk & Co",kind:"Brand / Art direction / Campaigns",color:"#89c8fa",mark:"◎",summary:"International automotive brand development and launch campaigns.",evidence:"Creative work for the Lynk & Co 01 and 02 launches.",process:"Visual identity, global campaign direction, creative feedback, agency collaboration (WPP, Dentsu and Serviceplan), film, photography, digital and social content.",href:"#case-lynk"},
- {id:"colab",name:"Co:lab",kind:"Open innovation",color:"#b5d5fa",mark:"⊕",summary:"Connecting designers, engineers and universities around real challenges.",evidence:"1,000+ competition entries; three concepts adopted in company products.",process:"Designed collaborative briefs, events, judging and development pathways with technology partners.",href:"#case-colab"},
- {id:"geely",name:"Geely documentaries",kind:"Film / Storytelling",color:"#ffad73",mark:"▸",summary:"Human stories behind mobility and technology.",evidence:"Six international documentaries for Geely's 30th anniversary.",process:"Creative direction and international documentary production across China, Europe and the UK.",href:"#case-geely"},
- {id:"reports",name:"Geely Holding",kind:"B2B technology / Written storytelling",color:"#dfc5ff",mark:"≋",summary:"Making complex corporate and sustainability information meaningful.",evidence:"Led the first two global sustainability reports.",process:"Translated complex technical and business information into clear narratives, visual communication and reports across Volvo, Polestar, Lotus and other business units.",href:"#case-reports"},
- {id:"showreel",name:"Creative technology showreel",kind:"Multimedia / AI productivity",color:"#f5a7e4",mark:"◈",summary:"From generative visual development to finished moving image.",evidence:"An existing showreel and documented creative production workflow.",process:"Vertex AI, generative visual iteration, creative direction, video editing and sound design; combining hands-on making with production craft.",href:"#showreel"},
- {id:"research",name:"Future interfaces",kind:"Agentic UX / Research",color:"#b9efda",mark:"⌘",summary:"Exploring interaction beyond the traditional chat interface.",evidence:"This portfolio is a working, rule-based interaction prototype.",process:"Intent-driven composition, visible rationale, user-controlled depth and reversible changes.",href:"#case-research"}
-] as const;
+const initial=planIntent();
+const controls="text-sm font-semibold underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b84122]";
+const fine="text-[11px] font-bold uppercase tracking-[0.15em] text-[#676762]";
+function projectOrThrow(id:string){return getProject(id)!;}
 
-const modes = {
- all:{label:"Discover everything",order:["designxdm","unblank","eldernight","lynk","colab","geely","reports","showreel","research"],why:"A cross-section of product, brand, storytelling and interactive design."},
- leadership:{label:"Creative leadership",order:["lynk","colab","geely","reports","designxdm","unblank","showreel","eldernight","research"],why:"International brand development, agency collaboration and delivery at scale lead this view."},
- ai:{label:"AI & technology",order:["designxdm","research","showreel","eldernight","unblank","reports","colab","lynk","geely"],why:"Generative AI, productivity workflows, hands-on prototyping and emerging creative technology."},
- storytelling:{label:"Visual storytelling",order:["geely","showreel","reports","lynk","designxdm","eldernight","colab","unblank","research"],why:"Film, multimedia and technical storytelling come first."},
- interactive:{label:"Interactive experiences",order:["eldernight","unblank","research","designxdm","colab","showreel","lynk","geely","reports"],why:"Interactive prototypes, experiences and participatory creative work lead this view."},
- business:{label:"Business & technology",order:["reports","lynk","colab","designxdm","geely","showreel","research","unblank","eldernight"],why:"Technical storytelling for business audiences, cross-functional collaboration and real-world innovation outcomes."}
-} as const;
-type Mode = keyof typeof modes;
-type Depth = "overview" | "process" | "impact";
-const modeKeys = Object.keys(modes) as Mode[];
-const depths: {id:Depth; label:string}[] = [{id:"overview",label:"Overview"},{id:"process",label:"Creative process"},{id:"impact",label:"Evidence & impact"}];
-
-
-const images: Record<string,string> = {designxdm:"/portfolio/designxdm.webp",unblank:"/portfolio/unblank-the-canvas.webp",eldernight:"/portfolio/eldernight.webp"};
-const keywords: Record<Mode,string[]> = {
- all:["all","everything","portfolio","experience","work","browse","overview"],
- leadership:["creative direction","art direction","brand","campaign","agency","agencies","leadership","lead","feedback","vendor","team","global","collaborat","stakeholder","adaptab","ambigu"],
- ai:["generative ai","ai productivity","ai workflow","ai","gemini","vertex","cloud","technology","prototype","prototyp","agent","innovation","workflow","productivity","automation","making"],
- storytelling:["visual storytelling","storytelling","narrative","film","video","documentary","documentaries","photography","writing","content","editorial","multimedia","bumper","blog","sound","editing"],
- interactive:["experiential","interactive","conceptual","experience design","event","game","workshop","hackathon","interface","ux","ui","play"],
- business:["b2b","business","enterprise","technical","decision-making","decision making","sustainab","report","commercial","impact","outcome","customer","cross-functional","stakeholder"]
-};
-const direct: Record<string,string[]> = {designxdm:["designxdm"],unblank:["unblank","football shirt","adobe express"],eldernight:["eldernight","pixel art"],lynk:["lynk"],colab:["co:lab","colab","university innovation"],geely:["geely documentaries","geely film"],reports:["geely holding","sustainability report"],showreel:["showreel","vertex"],research:["future interfaces","agentic ux"]};
-function matchesTerm(q:string,t:string) {return t.length<=3 ? q.split(/[^a-z0-9]+/).includes(t) : q.includes(t);}
-export default function AdaptivePortfolio({children,availableImages=[]}:{children:ReactNode;availableImages?:string[]}){
- const [opened,setOpened]=useState(false);
- const [active,setActive]=useState(false);
- const [mode,setMode]=useState<Mode>("all");
+export default function AdaptivePortfolio({availableImages}:{availableImages:string[]}){
+ const [plan,setPlan]=useState(initial);
+ const [input,setInput]=useState("");
  const [depth,setDepth]=useState<Depth>("overview");
- const [query,setQuery]=useState("");
- const [notice,setNotice]=useState("");
- const [showAll,setShowAll]=useState(false);
- const [priority,setPriority]=useState<string[]>([]);
- const entry=useRef<HTMLInputElement>(null);
+ const [active,setActive]=useState(initial.ranked[0].id);
+ const [browse,setBrowse]=useState(false);
+ const [explain,setExplain]=useState(false);
+ const [map,setMap]=useState(false);
+ const panel=useRef<HTMLElement>(null);
  const heading=useRef<HTMLHeadingElement>(null);
- const reduced=useReducedMotion();
- const selected=modes[mode];
- const order=Array.from(new Set([...priority,...selected.order]));
- const ordered=order.map(id=>cases.find(c=>c.id===id)!).filter(Boolean);
- const visible=showAll?ordered:ordered.slice(0,4);
- useEffect(()=>{
-   if(window.location.hash && window.location.hash!=="#top"){setOpened(true);setShowAll(true);return;}
-   if(window.matchMedia("(pointer: fine)").matches) entry.current?.focus({preventScroll:true});
- },[]);
- useEffect(()=>{
-   if(opened){heading.current?.focus({preventScroll:true}); if(window.location.hash && window.location.hash!=="#top"){document.getElementById(window.location.hash.slice(1))?.scrollIntoView();}else{window.scrollTo({top:0,behavior:"instant"});}}
- },[opened]);
- function activate(){setActive(true);entry.current?.focus();}
- function choose(next:Mode){setMode(next);setPriority([]);setShowAll(next==="all");setNotice("");}
- function reset(){choose("all");setDepth("overview");setQuery("");setActive(false);setOpened(false);window.history.replaceState(null,"",window.location.pathname+window.location.search);window.scrollTo(0,0);requestAnimationFrame(()=>entry.current?.focus());}
- function browse(){choose("all");setDepth("overview");setQuery("");setOpened(true);}
- function interpret(e:FormEvent<HTMLFormElement>){
-   e.preventDefault();
-   const q=query.toLowerCase().trim();
-   if(!q){browse();return;}
-   const scored=modeKeys.filter(k=>k!=="all").map(k=>({k,score:keywords[k].reduce((n,t)=>n+(matchesTerm(q,t)?(t.includes(" ")?3:1):0),0)})).sort((a,b)=>b.score-a.score);
-   const matched=Object.entries(direct).filter(([,terms])=>terms.some(t=>matchesTerm(q,t))).map(([id])=>id);
-   const next=scored[0]?.score?scored[0].k:"all";
-   choose(next);
-   setPriority(matched);
-   if(/impact|result|metric|evidence|achiev|outcome/.test(q))setDepth("impact");
-   else if(/process|how|workflow|method/.test(q))setDepth("process");
-   else setDepth("overview");
-   setNotice(next==="all"&&!matched.length?"No exact match — here is the full portfolio. Refine your question or select a focus.":matched.length?"Named projects are shown first.":"Relevant work is prioritised for your question.");
-   setOpened(true);
+ const reduce=useReducedMotion();
+ const transition={duration:reduce?0:0.38};
+ const selection=projectOrThrow(active);
+ const lead=projectOrThrow(plan.ranked[0].id);
+ const focusLabel=intentions.find(i=>i.id===plan.focus)!.label;
+ function apply(focus:Focus,query=""){
+   const next=planIntent(focus,query);
+   setPlan(next);setActive(next.ranked[0].id);setDepth("overview");setBrowse(false);
+   if(next.depth==="detail"&&query){setDepth("detail");}
  }
- if(!opened)return <section aria-label="Discover the portfolio" className="flex min-h-[100svh] flex-col justify-center pb-[8vh] pt-[5vh]">
-   <div className="w-full max-w-[1100px]">
-   <h1 className="text-[clamp(3rem,10.3vw,9.4rem)] font-black leading-[0.91] tracking-[-0.07em]">
-     <button type="button" onClick={activate} className="block text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[#191a17]">What do you<br/>want to <em className="font-serif font-normal tracking-[-0.065em]">discover?</em></button>
-   </h1>
-   <form onSubmit={interpret} className="mt-7 max-w-3xl md:mt-10">
-     <input ref={entry} aria-label="What do you want to discover? Type a question and press Enter, or press Enter to browse all work." value={query} onChange={e=>{setQuery(e.target.value);setActive(true);}} onPointerDown={()=>setActive(true)} autoComplete="off" enterKeyHint="search" className="block w-full bg-transparent text-[clamp(1.35rem,3.5vw,2.65rem)] tracking-tight text-[#191a17] caret-[#191a17] outline-none focus:ring-0" />
-     {(active||query)&&<div className="mt-5 flex flex-wrap items-center gap-6 text-sm"><button type="submit" className="border-b border-[#191a17] pb-1 font-bold">Discover →</button><button type="button" onClick={browse} className="border-b border-[#a7aaa0] pb-1 text-[#555b4e]">Browse all work</button></div>}
-   </form>
-   </div>
- </section>;
- return <><section id="adaptive" className="py-10 md:py-16" aria-labelledby="adaptive-title">
-   <motion.div initial={reduced?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.35}}>
-   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#d5d6cc] pb-5"><span className="text-sm font-bold tracking-tight">Brendan Donnelly · Selected work</span><div className="flex flex-wrap gap-5 text-xs font-bold"><a href="#projects">All projects ↓</a><a href="#showreel">Showreel ↓</a><button type="button" onClick={reset}>Start again ↺</button></div></div>
-   <form onSubmit={interpret} className="mt-8 flex items-center gap-4 border-b border-[#a7aaa0] pb-3"><input aria-label="Refine your intention" value={query} onChange={e=>setQuery(e.target.value)} placeholder="What else do you want to discover?" className="min-w-0 flex-1 bg-transparent text-xl outline-none placeholder:text-[#74786d] md:text-2xl"/><button type="submit" aria-label="Discover" className="text-2xl font-bold">→</button></form>
-   <div aria-live="polite" className="mt-9 mb-6"><p className="text-xs font-bold uppercase tracking-widest text-[#555b4e]">Creative direction / Technology / Storytelling</p><h1 ref={heading} tabIndex={-1} id="adaptive-title" className="mt-3 text-4xl font-black leading-tight tracking-[-0.05em] outline-none md:text-6xl">{mode==="all"?"Explore my work":selected.label}</h1><p className="mt-3 max-w-2xl text-[#555b4e]">{selected.why}</p>{notice&&<p className="mt-2 text-sm text-[#555b4e]">{notice}</p>}</div>
-   <div className="flex flex-wrap gap-x-4 gap-y-2 border-b border-[#d5d6cc] pb-4" aria-label="Portfolio focus">{modeKeys.map(key=><button type="button" key={key} aria-pressed={mode===key} onClick={()=>choose(key)} className={`border-b-2 pb-1 text-sm font-semibold ${mode===key?"border-[#191a17]":"border-transparent text-[#555b4e] hover:border-[#a7aaa0]"}`}>{modes[key].label}</button>)}</div>
-   <div className="mt-5 flex flex-wrap items-center gap-3"><span className="text-xs font-bold uppercase tracking-wider text-[#555b4e]">View</span>{depths.map(d=><button type="button" key={d.id} aria-pressed={depth===d.id} onClick={()=>setDepth(d.id)} className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${depth===d.id?"border-[#191a17] bg-[#191a17] text-[#f5f4ef]":"border-[#d5d6cc] text-[#555b4e]"}`}>{d.label}</button>)}</div>
-   <motion.div layout={!reduced} className="mt-7 grid gap-x-7 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">{visible.map((item,i)=><motion.article layout={!reduced} key={item.id} initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.25}} className="flex min-w-0 flex-col border-t border-[#d5d6cc] pt-4">
-      {images[item.id]&&availableImages.includes(images[item.id])&&<a href={item.href} className="relative mb-4 block aspect-[16/10] overflow-hidden bg-[#191a17]"><img src={images[item.id]} alt={item.name+" project screenshot"} loading="lazy" className="h-full w-full object-contain"/></a>}
-      <div className="flex items-center justify-between gap-3"><p className="text-[10px] font-bold uppercase tracking-wider text-[#555b4e]">{item.kind}</p><span className="text-xs text-[#555b4e]">{String(i+1).padStart(2,"0")}</span></div>
-      <h2 className="mt-2 text-2xl font-black tracking-tight">{item.name}</h2><p className="mt-3 flex-1 text-sm leading-relaxed text-[#4c5147]">{depth==="overview"?item.summary:depth==="process"?item.process:item.evidence}</p>
-      {depth!=="impact"&&<p className="mt-3 text-xs font-semibold leading-relaxed">{item.evidence}</p>}
-      <a href={item.href} target={item.href.startsWith("http")?"_blank":undefined} rel={item.href.startsWith("http")?"noopener noreferrer":undefined} className="mt-4 w-fit border-b border-[#191a17] text-sm font-bold">Explore work ↗</a>
-   </motion.article>)}</motion.div>
-   {ordered.length>4&&<button type="button" onClick={()=>setShowAll(v=>!v)} className="mt-8 border-b border-[#191a17] text-sm font-bold">{showAll?"Show first four":"Show all nine projects"} {showAll?"↑":"↓"}</button>}
-   <p className="mt-8 text-xs leading-relaxed text-[#555b4e]">An experiment in intent-led interaction. This prototype uses local keyword matching to arrange documented work; it does not generate new claims or use a live AI model.</p>
-   </motion.div>
- </section>{children}</>;
+ function choose(focus:Focus){setInput("");apply(focus);}
+ function submit(e:FormEvent){e.preventDefault();apply("all",input);}
+ function zoom(id:string,next:Depth="project"){setActive(id);setDepth(next);setBrowse(false);}
+ function reset(){choose("all");setMap(false);setExplain(false);}
+ useEffect(()=>{if(depth!=="overview")heading.current?.focus({preventScroll:true});},[depth,active]);
+ const media=(p:Project,large=false)=>{
+   const image=p.asset&&availableImages.includes(p.asset)?p.asset:p.fallback;
+   if(image)return <div className={`relative overflow-hidden bg-[#e4e3dd] ${large?"aspect-[16/10]":"aspect-[16/10]"}`}><Image src={image} alt={p.title==="Unblank the Canvas"&&image===p.fallback?"Student football-shirt design from the Wychwood School hackathon":p.title+" project screenshot"} fill sizes={large?"(max-width: 768px) 100vw, 66vw":"(max-width: 768px) 100vw, 33vw"} className="object-contain" /></div>;
+   if(p.video&&depth!=="overview")return <video src={p.video} controls preload="metadata" playsInline className="aspect-video w-full bg-black" aria-label="Creative technology showreel"/>;
+   if(p.video)return <div className="flex aspect-[16/10] items-center justify-center bg-[#dfded8] text-5xl" aria-hidden="true">▶</div>;
+   return <div className="flex min-h-[155px] flex-col justify-between border-y border-[#d0cfc7] bg-[#e9e8e2] p-5 md:p-7"><span className={fine}>{p.kind}</span><span className="text-[clamp(2rem,4vw,4.2rem)] font-black leading-[0.94] tracking-[-0.055em]">{p.headline}</span><span className="mt-5 text-xs font-semibold text-[#676762]">Exhibition text / {p.title}</span></div>;
+ };
+ function card(d:Decision){
+   const p=projectOrThrow(d.id),large=d.role==="lead";
+   return <motion.article key={p.id} layout={!reduce} transition={transition} className={`min-w-0 ${large?"md:col-span-2":"md:col-span-1"}`}>
+      <button type="button" onClick={()=>zoom(p.id)} className="group block w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b84122]">
+       {media(p,large)}
+       <div className="mt-4 flex items-start justify-between gap-4"><div><p className={fine}>{p.kind}</p><h3 className={`mt-2 font-black tracking-[-0.045em] group-hover:text-[#a63820] ${large?"text-4xl md:text-6xl":"text-2xl md:text-3xl"}`}>{p.title}</h3></div><span className="text-2xl text-[#a63820]" aria-hidden="true">↗</span></div>
+       <p className={`mt-3 max-w-2xl leading-relaxed text-[#565650] ${large?"text-lg":"text-sm"}`}>{contextText(p,plan.focus,"overview")}</p>
+       {explain&&<p className="mt-3 text-xs text-[#8e3a26]">{d.reason}</p>}
+      </button>
+   </motion.article>;
+ }
+ return <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
+   <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#c9c8c0] py-5 text-sm"><span className="font-bold tracking-tight">BRENDAN DONNELLY <span className="ml-2 text-[#a63820]">/</span> <span className="ml-2 font-normal">Selected work</span></span><button type="button" onClick={()=>{setBrowse(v=>!v);setDepth("overview");}} className={controls}>{browse?"Return to exhibition":"Browse as list"} ↗</button></header>
+   <motion.section initial={reduce?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={transition} className="border-b border-[#c9c8c0] pb-9 pt-10 md:pb-14 md:pt-16">
+    <p className={fine}>An experiment in agentic interfaces / 01</p>
+    <h1 className="mt-5 max-w-[1200px] text-[clamp(3rem,9vw,9rem)] font-black leading-[0.86] tracking-[-0.078em]">Creativity has<br className="hidden sm:block"/> no fixed <span className="text-[#a63820]">interface.</span></h1>
+    <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#565650] md:text-xl">An exploration of design, intelligence and emerging creative technologies.</p>
+    <div className="mt-9 md:mt-12"><h2 className="text-xl font-bold tracking-tight">What would you like to explore?</h2>
+     <div className="mt-4 flex flex-wrap gap-x-6 gap-y-3" role="group" aria-label="Choose your intention">{intentions.map(i=><button type="button" key={i.id} aria-pressed={!browse&&plan.focus===i.id} onClick={()=>choose(i.id)} className={`border-b-2 pb-1 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b84122] ${!browse&&plan.focus===i.id?"border-[#a63820] text-[#a63820]":"border-transparent text-[#343430] hover:border-[#a63820]"}`}>{i.label}</button>)}</div>
+     <form onSubmit={submit} className="mt-6 flex max-w-3xl gap-3 border-b border-[#888780] pb-2"><label htmlFor="exhibition-intent" className="sr-only">Describe your intention</label><input id="exhibition-intent" value={input} onChange={e=>setInput(e.target.value)} placeholder="Or describe what interests you…" maxLength={240} className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none placeholder:text-[#696963] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a63820] md:text-xl"/><button type="submit" className="shrink-0 px-2 text-lg font-semibold text-[#a63820] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a63820]" aria-label="Apply your intention">Explore →</button></form>
+    </div>
+   </motion.section>
+   <section ref={panel} id="exhibition" className="py-8 md:py-12" aria-label="Adaptive exhibition">
+    <div className="flex flex-wrap items-end justify-between gap-5 border-b border-[#c9c8c0] pb-5">
+     <div aria-live="polite"><p className={fine}>{browse?"Conventional view":"Adaptive composition"} / {browse?"All projects":focusLabel}</p><h2 className="mt-2 text-3xl font-black tracking-[-0.05em] md:text-5xl">{browse?"Complete index":depth==="overview"?"An exhibition of ideas":selection.title}</h2><p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#565650]">{browse?"Every project in a predictable list.":plan.reason}</p></div>
+     <div className="flex flex-wrap gap-x-4 gap-y-3 text-sm"><button type="button" onClick={()=>setExplain(v=>!v)} aria-pressed={explain} className={controls}>{explain?"Hide rationale":"Why this view?"}</button><button type="button" onClick={()=>{setMap(v=>!v);setBrowse(false);}} aria-pressed={map} className={controls}>{map?"Hide connections":"Connections"}</button><button type="button" onClick={reset} className={controls}>Reset ↺</button></div>
+    </div>
+    {explain&&<div className="mt-4 border-l-2 border-[#a63820] pl-4 text-sm leading-relaxed text-[#565650]"><p>Local rules score the documented portfolio knowledge against your intention. The highest-ranked project becomes the lead exhibit, the next two support it, and the remaining work stays accessible. No AI-generated claims or model calls.</p>{plan.query&&<p className="mt-1">Your request: “{plan.query}”</p>}</div>}
+    {!browse&&<div className="mt-5 flex flex-wrap items-center gap-4" role="group" aria-label="Semantic zoom"><span className={fine}>Semantic zoom</span>{(["overview","project","detail"] as Depth[]).map(d=><button type="button" key={d} onClick={()=>setDepth(d)} aria-pressed={depth===d} className={`border-b pb-1 capitalize text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a63820] ${depth===d?"border-[#a63820] text-[#a63820]":"border-transparent text-[#565650] hover:underline"}`}>{d}</button>)}</div>}
+    {browse?<div className="mt-5">{projects.map((p,i)=><article className="grid gap-4 border-b border-[#c9c8c0] py-5 sm:grid-cols-[48px_minmax(0,1fr)_minmax(0,1.4fr)]" key={p.id}><span className={fine}>{String(i+1).padStart(2,"0")}</span><div><p className={fine}>{p.kind}</p><h3 className="mt-1 text-xl font-bold">{p.title}</h3><button type="button" onClick={()=>zoom(p.id)} className={controls}>View project ↗</button></div><div><p className="text-sm text-[#565650]">{p.overview}</p><p className="mt-2 text-sm font-semibold">{p.evidence}</p></div></article>)}</div>:depth==="overview"?
+    <motion.div layout={!reduce} transition={transition} className="mt-8">
+      <div className="grid items-start gap-x-10 gap-y-10 md:grid-cols-3">{plan.ranked.slice(0,1).map(card)}<div className="grid gap-10">{plan.ranked.slice(1,3).map(card)}</div></div>
+      <div className="mt-12 border-t border-[#c9c8c0] pt-5"><p className={fine}>Further works / Complete practice</p><div className="mt-3 grid gap-x-8 md:grid-cols-2">{plan.ranked.slice(3).map(d=>{const p=projectOrThrow(d.id);return <motion.div layout={!reduce} key={p.id} transition={transition}><button type="button" onClick={()=>zoom(p.id)} className="group flex w-full items-center justify-between gap-4 border-b border-[#c9c8c0] py-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a63820]"><span><span className="block text-lg font-bold group-hover:text-[#a63820]">{p.title}</span><span className="block text-xs text-[#676762]">{p.kind}{explain?" · "+d.reason:""}</span></span><span className="text-[#a63820]" aria-hidden="true">↗</span></button></motion.div>;})}</div></div>
+    </motion.div>:
+    <motion.article key={selection.id} layout={!reduce} transition={transition} initial={reduce?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} className="mt-8 grid gap-8 md:grid-cols-[1.3fr_1fr] md:gap-12">
+      <div>{media(selection,true)}{selection.href&&<a href={selection.href} target={selection.href.startsWith("http")?"_blank":undefined} rel="noopener noreferrer" className="mt-4 inline-block text-sm font-bold underline underline-offset-4">Visit project / source ↗</a>}</div>
+      <div><p className={fine}>{selection.kind}</p><h3 ref={heading} tabIndex={-1} className="mt-3 text-4xl font-black leading-[0.95] tracking-[-0.055em] outline-none md:text-6xl">{selection.headline}</h3><p className="mt-5 text-lg leading-relaxed text-[#565650]">{selection.overview}</p><div className="mt-6 border-t border-[#c9c8c0] pt-4"><p className={fine}>Creative approach</p><p className="mt-2 leading-relaxed">{selection.process}</p></div><div className="mt-6 border-t border-[#c9c8c0] pt-4"><p className={fine}>Evidence and outcomes</p><p className="mt-2 font-semibold">{selection.evidence}</p></div>
+      {depth==="detail"&&<div className="mt-6 border-t border-[#c9c8c0] pt-4"><p className={fine}>Technology / Design decisions</p><p className="mt-2 leading-relaxed">{selection.tech}</p><p className="mt-3 text-xs text-[#676762]">Grounded in the existing portfolio record. No additional results inferred.</p></div>}
+      <div className="mt-7 flex flex-wrap gap-5"><button type="button" onClick={()=>setDepth(depth==="project"?"detail":"project")} className={controls}>{depth==="project"?"Zoom into detail +":"Back to project −"}</button><button type="button" onClick={()=>setDepth("overview")} className={controls}>Return to overview ↖</button></div>
+      </div></motion.article>}
+    {!browse&&(map||depth!=="overview")&&<motion.section layout={!reduce} transition={transition} className="mt-12 border-t border-[#c9c8c0] pt-6" aria-label="Project connections"><div className="flex flex-wrap items-center justify-between gap-4"><div><p className={fine}>Knowledge relationships</p><h3 className="mt-2 text-2xl font-black tracking-tight">Ideas in conversation.</h3></div><label className="text-xs font-bold text-[#565650]">Explore connections from <select value={active} onChange={e=>setActive(e.target.value)} className="ml-2 max-w-[180px] border border-[#c9c8c0] bg-transparent p-2 text-sm text-[#191a17] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a63820]">{projects.map(p=><option key={p.id} value={p.id}>{p.title}</option>)}</select></label></div>
+      <div className="mt-6 grid items-center gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-0"><div className="border border-[#a63820] p-5"><p className={fine}>Selected exhibit</p><h4 className="mt-2 text-2xl font-black tracking-tight">{selection.title}</h4><p className="mt-2 text-sm text-[#565650]">{selection.overview}</p></div><div className="grid gap-3">{related(active).map(edge=><div key={edge.id} className="grid items-center gap-2 md:grid-cols-[minmax(120px,1fr)_minmax(0,1.5fr)] md:gap-0"><div className="relative border-l border-[#a63820] py-2 pl-3 md:border-l-0 md:border-t md:pl-3"><span className="text-[11px] font-bold text-[#a63820]">{edge.label}</span></div><button type="button" onClick={()=>zoom(edge.id)} className="border border-[#c9c8c0] p-4 text-left transition-colors hover:border-[#a63820] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a63820]"><span className="font-bold">{projectOrThrow(edge.id).title} ↗</span><span className="mt-1 block text-xs leading-relaxed text-[#565650]">{edge.reason}</span></button></div>)}</div></div>
+    </motion.section>}
+   </section>
+   <section className="grid gap-6 border-t border-[#c9c8c0] py-10 md:grid-cols-[1fr_1.4fr]"><div><p className={fine}>About</p><h2 className="mt-3 text-4xl font-black leading-none tracking-[-0.055em] md:text-5xl">Curiosity.<br/>Craft.<br/>Technology.</h2></div><div><p className="text-lg leading-relaxed text-[#565650]">Senior creative practitioner and founder with over 15 years of international experience across art direction, brand innovation, film, photography, experiential design and emerging technology. I combine hands-on design, writing and prototyping with creative leadership, agency collaboration and technical storytelling.</p><p className="mt-4 text-sm leading-relaxed text-[#565650]">MSc, University of Oxford · MA, Graphic Design · BA, Fine Art. Published in MIT Press&apos;s Design Issues; expert commentary in WIRED. Adobe Creative Educator Leader.</p><a href="mailto:brendan@designxdm.com" className="mt-5 inline-block font-bold underline underline-offset-4">Get in touch ↗</a></div></section>
+   <footer className="flex flex-wrap justify-between gap-4 border-t border-[#c9c8c0] py-6 text-xs text-[#676762]"><span>© 2026 Brendan Donnelly / Experimental interface</span><span>Deterministic intent engine · No live AI model</span><a href="#top" className="underline">Back to top ↑</a></footer>
+ </div>;
 }
