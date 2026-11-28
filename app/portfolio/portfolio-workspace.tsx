@@ -74,15 +74,16 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  useEffect(()=>{if(window.innerWidth<640)setPanel(false);},[]);
  useEffect(()=>{if(!expanded)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setExpanded(false);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[expanded]);
  const narrativeIds=narrative?Array.from(new Set(narrative.chapters.flatMap(c=>c.facts.map(id=>getFact(id)?.project).filter((id):id is string=>!!id)))):[];
- const ranked=brief?Array.from(new Set([...narrativeIds,...planIntent("all",brief).ranked.map(d=>d.id)])):defaultIds;
+ const ranked=brief&&narrativeIds.length?narrativeIds:brief?planIntent("all",brief).ranked.map(d=>d.id):defaultIds;
  const priority=pair.length===2?[...pair,...suggestConcepts(pair)]:focus?[focus,...suggestConcepts([focus])]:ranked;
  const primaryIds=priority.slice(0,pair.length===2?4:5);
  const ids=Array.from(new Set([...primaryIds,...saved,...revealed])).slice(0,10);
  const referenced=new Set(narrative?.chapters.flatMap(c=>c.facts)||[]);
+ const leadFact=narrative?.leadFact;
  const groups=ids.map(id=>{
   const group=tilesFor(getProject(id)!,availableImages);
   const visual=group.find(t=>t.kind==="image"||t.kind==="video");
-  const proof=group.filter(t=>t.kind==="evidence").sort((a,b)=>Number(referenced.has(b.fact||""))-Number(referenced.has(a.fact||"")));
+  const proof=group.filter(t=>t.kind==="evidence").sort((a,b)=>(Number(b.fact===leadFact)*10+Number(referenced.has(b.fact||"")))-(Number(a.fact===leadFact)*10+Number(referenced.has(a.fact||""))));
   const selected=proof.filter(t=>referenced.has(t.fact||""));
   const evidence=selected.length?selected:proof;
   return [...(visual?[visual]:[]),...evidence,...proof.filter(t=>!evidence.includes(t)),...group.filter(t=>t.kind==="text")];
@@ -93,11 +94,11 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const proofs=boardTiles.filter(t=>t.kind==="evidence"||t.kind==="text");
  const compact:Tile[]=[];const used=new Set<string>();
  function add(t:Tile|undefined){if(t&&!used.has(t.id)){compact.push(t);used.add(t.id);}}
- add(media[0]);add(proofs.find(t=>t.project!==media[0]?.project));add(media[1]);
+ add(proofs.find(t=>t.fact===leadFact));add(media[0]);add(proofs.find(t=>t.project!==media[0]?.project&&!used.has(t.id)));add(media[1]);
  for(const id of ids)add(proofs.find(t=>t.project===id&&!used.has(t.id)));
  for(const t of [...media,...proofs])add(t);
  const all=compact.slice(0,moreEvidence?15:fit.width>=850?8:fit.width>=480?6:4);
- const heroProof=all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
+ const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
  const candidates=pair.length===2?candidatesFor(pair):[];
  const connection=candidates.find(c=>c.key===pairKey)||candidates[0];
  const pairProjects=pair.map(getProject).filter((p):p is Project=>!!p);
@@ -106,7 +107,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const chosenChapter=project&&narrative?.chapters.find(c=>c.facts.some(id=>getFact(id)?.project===project.id));
  const links=project?related(project.id).filter(r=>getProject(r.id)).slice(0,3):[];
  
- const nextQuestions=Array.from(new Set((project?[...links.map(r=>r.id),project.id]:[...narrativeIds,...suggestConcepts(narrativeIds.slice(0,2))]).map(id=>inquiry[id]).filter(Boolean))).slice(0,2);
+ const nextQuestions=Array.from(new Set([...(project?[]:(narrative?.followups||[]).map(f=>f.question)),...(project?links.map(r=>r.id):suggestConcepts(narrativeIds.slice(0,2))).filter(id=>!trail.includes(id)).map(id=>inquiry[id]).filter(Boolean)])).slice(0,2);
  const selectionProject=project?.id||"";
  const signature=all.map(t=>t.id).join("|");
  useEffect(()=>{if(!canvasNode)return;const update=()=>setFit({width:canvasNode.clientWidth,height:canvasNode.clientHeight});update();const observer=new ResizeObserver(update);observer.observe(canvasNode);return()=>observer.disconnect();},[canvasNode]);
@@ -142,12 +143,12 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function reset(){setMoreEvidence(false);stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(true);setExpanded(false);setPrior([]);setAbout(false);setDossier(false);}
  function choose(id:string){setSelected(id);setTab("selection");setPanel(true);setAbout(false);setDossier(false);setExpanded(false);}
  function focusProject(id:string){const p=getProject(id);if(!p)return;const first=tilesFor(p,availableImages)[0];if(!ids.includes(id))showRelated(id);clearPair();choose(first.id);setTrail(t=>Array.from(new Set([...t,id])).slice(-5));}
- function undo(){stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft(last.brief);setSelected(null);setTab("board");}
+ function undo(){stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft("");setSelected(null);setTab("board");}
  async function compose(value:string,refine=false){
-  const q=value.trim();if(!q)return;setMoreEvidence(false);const context=refine?brief:"";const combined=context?context+"\nRefinement: "+q:q;stop();clearPair();setFocus(null);setRevealed([]);const ticket=seq.current;const controller=new AbortController();request.current=controller;
-  setPrior(h=>[...h,{brief,narrative}]);setBrief(combined.slice(0,9000));setDraft("");setNarrative(localNarrative(combined));setSelected(null);setPanel(window.innerWidth>=640);setTab("board");setBusy(true);setAbout(false);setDossier(false);
+  const q=value.trim();if(!q)return;setMoreEvidence(false);const context=refine?brief.slice(-6000):"";const combined=context?context+"\nRefinement: "+q:q;stop();clearPair();setFocus(null);setRevealed([]);const ticket=seq.current;const controller=new AbortController();request.current=controller;
+  setPrior(h=>[...h,{brief,narrative}]);setBrief(combined.slice(-9000));setDraft("");setNarrative(localNarrative(q,context,trail));setSelected(null);setPanel(window.innerWidth>=640);setTab("board");setBusy(true);setAbout(false);setDossier(false);
   const timeout=setTimeout(()=>controller.abort(),9500);
-  try{const r=await fetch("/portfolio/api/narrative",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,context}),signal:controller.signal});if(r.ok){const data=await r.json();if(ticket!==seq.current)return;if(data.source==="gemini"){const valid=validateNarrative(data,combined);if(valid)setNarrative(valid);}}}catch{}finally{clearTimeout(timeout);if(ticket===seq.current)setBusy(false);}
+  try{const r=await fetch("/portfolio/api/narrative",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,context,visited:trail,selected:tile?.fact||""}),signal:controller.signal});if(r.ok){const data=await r.json();if(ticket!==seq.current)return;if(data.source==="gemini"){const valid=validateNarrative(data,combined);if(valid)setNarrative(valid);}}}catch{}finally{clearTimeout(timeout);if(ticket===seq.current)setBusy(false);}
  }
  function submit(e:FormEvent){e.preventDefault();void compose(draft,!!brief);}
  function toggleSave(id:string){setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);}
@@ -209,7 +210,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
     <div className="mt-4 border-t border-[#e1e6dc] pt-3"><h3 className="text-xs font-medium">Connections</h3><div className="mt-2 space-y-3">{links.map(r=><div key={r.id}><button onClick={()=>void connect(project.id,r.id)} className={action}>{getProject(r.id)?.title} ↗</button><p className="mt-1 text-xs leading-relaxed text-[#666d63]">{r.reason}</p>{!ids.includes(r.id)&&<button className={soft+" mt-1"} onClick={()=>showRelated(r.id)}>Reveal on canvas +</button>}</div>)}</div></div>
     {nextQuestions.length>0&&<div className="mt-4 border-t border-[#e1e6dc] pt-3"><p className="text-[10px] uppercase tracking-wider text-[#416000]">Explore a little further</p>{nextQuestions.map(q=><button key={q} onClick={()=>void compose(q,true)} className={action+" mt-2 block text-left leading-relaxed"}>{q} ↗</button>)}</div>}
     {project.href&&<a href={project.href} target="_blank" rel="noopener noreferrer" className={action+" mt-4 inline-block"}>Visit project ↗</a>}
-   </>:<><p className="text-[10px] uppercase tracking-[.12em] text-[#416000]">Whole board intelligence</p><h2 className="pe-display mt-3 text-[clamp(1.8rem,3vw,2.8rem)] leading-tight tracking-tight">{(narrative?.title||"A connected creative practice").replace(/[.!?]$/,"")}.</h2><p className="mt-3 text-sm leading-relaxed text-[#30372d]">{narrative?.intro||"Explore the visual fragments. Select any image or achievement to discover its meaning, creative process and connections to the rest of my work."}</p>
+   </>:<><p className="text-[10px] uppercase tracking-[.12em] text-[#416000]">Whole board intelligence</p><h2 className="pe-display mt-3 text-[clamp(1.8rem,3vw,2.8rem)] leading-tight tracking-tight">{(narrative?.title||"A connected creative practice").replace(/[.!?]$/,"")}.</h2><p className="mt-3 text-sm leading-relaxed text-[#30372d]">{narrative?.intro||"Explore the visual fragments. Select any image or achievement to discover its meaning, creative process and connections to the rest of my work."}</p>{narrative?.match==="unclear"&&<p className="mt-3 border-l-2 border-[#94c923] pl-3 text-xs leading-relaxed text-[#666d63]">The available portfolio does not establish a direct match. The work shown is illustrative, not proof of the requested qualification.</p>}
     {nextQuestions.length>0&&<div className="mt-4 border-t border-[#e1e6dc] pt-3"><p className="text-[10px] uppercase tracking-wider text-[#416000]">A possible next direction</p>{nextQuestions.map(q=><button key={q} onClick={()=>void compose(q,true)} className={action+" mt-2 block text-left leading-relaxed"}>{q} ↗</button>)}</div>}
     {brief&&<div className="mt-4 rounded-sm border border-[#dce8cd] bg-[#f4f8ed] p-3"><p className="text-[9px] uppercase tracking-widest text-[#416000]">Exploring this intention</p><p className="mt-1 line-clamp-5 text-xs leading-relaxed">{brief}</p></div>}
     {narrative?.chapters.map((c,i)=><div key={i} className="mt-4 border-t border-[#e1e6dc] pt-3"><h3 className="text-sm font-medium">{c.heading}</h3>{c.connection&&<p className="mt-2 text-xs leading-relaxed text-[#666d63]">{c.connection}</p>}{c.facts.map(id=>{const f=getFact(id);return f?<button key={id} onClick={()=>focusProject(f.project)} className="mt-2 block text-left text-xs leading-relaxed text-[#30372d] hover:text-[#416000]">{f.text} <span style={{color:accent}}>↗</span></button>:null;})}</div>)}

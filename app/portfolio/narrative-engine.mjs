@@ -183,15 +183,57 @@ const terms=[
  {test:/\b(b2b|enterprise|cloud|technical|business|sustainability)\b/i,title:"Making complex ideas meaningful",ids:["reports","showreel","colab"],heading:"Communicating complex subjects"},
  {test:/\b(games?|gaming|experimental|interactive|interfaces?|ux|ui|prototype|pixel)\b/i,title:"Exploring what comes next",ids:["eldernight","research","designxdm"],heading:"Experimentation as a creative method"}
 ];
-export function localNarrative(query){
- const q=clean(query,9000),matched=terms.filter(t=>t.test.test(q));
- const plan=planIntent("all",q);const ranked=plan.ranked.map(d=>d.id);
+// Interpret the latest instruction first. Earlier requests are context, not permanent filters.
+const stopwords=new Set("a an the and or of to in for with on at by from is are be as it its this that i me my your you how what show tell about some more less only please want looking need someone experience work project projects portfolio further can could would have has".split(" "));
+const tokenise=s=>Array.from(new Set((String(s).toLowerCase().match(/[a-z0-9]+/g)||[]).filter(w=>w.length>2&&!stopwords.has(w)).map(w=>w.replace(/(?:ing|ed|s)$/,""))));
+const aliases=[
+ [/\b(impact|results?|outcomes?|metrics?|traction|success|adoption|evidence|achievements?)\b/i,"outcomes measurable adoption participants entries uses launched development"],
+ [/\b(leadership|management|manage|agency|agencies|commercial|brand)\b/i,"led directed commissioned international campaign creative partners brand"],
+ [/\b(innovation|innovative|co.creation|product development)\b/i,"innovation concept product development prototype adoption research"],
+ [/\b(education|teaching|learning|school|students?|universit(?:y|ies))\b/i,"students workshops universities teaching school learning"],
+ [/\b(ai|artificial intelligence|generative|agentic|gemini)\b/i,"ai generative agentic multimodal responsible provenance"],
+ [/\b(research|academic|publication|scholarship)\b/i,"research interviews publication Oxford MIT Press evidence"],
+ [/\b(film|documentary|video|storytelling|production)\b/i,"film documentary video production photography narrative"],
+ [/\b(international|global|cross.cultural|china)\b/i,"global international China localisation cultural"],
+ [/\b(technical|engineering|technology|cloud|b2b|enterprise)\b/i,"technical technology workflow engineering corporate data"]
+];
+function scoreFact(f,query){
+ const expanded=query+" "+aliases.filter(a=>a[0].test(query)).map(a=>a[1]).join(" ");
+ const words=tokenise(expanded),original=tokenise(query);
+ const hay=tokenise(f.title+" "+(f.label||"")+" "+f.text);
+ const direct=original.reduce((n,w)=>n+(hay.includes(w)?3:0),0);
+ const semantic=words.reduce((n,w)=>n+(hay.includes(w)?1:0),0);
+ return direct+semantic+(direct+semantic>0&&f.label?1.3:0);
+}
+function recent(query){return clean(String(query).split(/\nRefinement: /).slice(-1)[0],9000);}
+export function rankEvidence(query,context="",visited=[]){
+ const q=recent(query),prior=clean(context,9000);
  const direct=projects.filter(p=>q.toLowerCase().includes(p.title.toLowerCase())).map(p=>p.id);
+ const matched=terms.filter(t=>t.test.test(q));
  const innovation=/\b(innovation|innovative|co-creation|product development)\b/i.test(q)?["colab","designxdm","lynk","unblank"]:[];
- const ids=[...new Set([...direct,...innovation,...matched.map(t=>t.ids[0]),...matched.flatMap(t=>t.ids),...ranked])].slice(0,5);
- const relevant=matched.length>0||direct.length>0||innovation.length>0||!plan.reason.startsWith("No clear subject match");
- const chapters=ids.map(id=>{const p=getProject(id),lens=matched.find(t=>t.ids.includes(id));return {heading:lens?.heading||p.headline,connection:"",format:p.asset||p.video?"visual":"editorial",facts:[id+".overview",id+".process",...projectFacts(id).filter(f=>f.label).slice(0,3).map(f=>f.id),...(projectFacts(id).some(f=>f.label)?[]:[id+".evidence"])]};});
- return {title:matched.length>1?"A creative practice across disciplines":matched[0]?.title|| (direct.length?"Exploring "+getProject(direct[0]).title:"Selected creative work"),intro:relevant?"A selection of documented projects and outcomes related to your request.":"No clear match was found by local matching. Here is a general introduction to the work.",chapters,gaps:[],source:"local"};
+ const focusWords=tokenise(q);
+ const narrow=/\b(only|just|specifically|focus on|exclude|without)\b/i.test(q);
+ const explicit=/\b(?:not|exclude|without|less)\s+(?:the\s+)?([a-z][a-z &-]{1,35})/i.exec(q);
+ const excluded=explicit?projects.filter(p=>explicit[1].toLowerCase().includes(p.title.toLowerCase())||explicit[1].toLowerCase().trim()===p.id).map(p=>p.id):[];
+ const records=facts.filter(f=>!excluded.includes(f.project)).map(f=>({id:f.id,project:f.project,score:scoreFact(f,q)+Math.min(3,scoreFact(f,prior)*.12)+(direct.includes(f.project)?16:0)+(innovation.includes(f.project)?2:0)+(matched.some(t=>t.ids.includes(f.project))?1:0)})).sort((a,b)=>b.score-a.score);
+ const byProject=projects.filter(p=>!excluded.includes(p.id)).map(p=>({id:p.id,score:records.filter(r=>r.project===p.id).slice(0,3).reduce((sum,r)=>sum+r.score,0)+(direct.includes(p.id)?60:0)+(innovation.includes(p.id)?5:0)})).sort((a,b)=>b.score-a.score);
+ const relevant=byProject.filter(p=>p.score>=3);
+ const ids=narrow&&direct.length?direct.filter(id=>!excluded.includes(id)):relevant.slice(0,narrow?3:5).map(p=>p.id);
+ return {ids,records,excluded,relevant:ids.length>0,narrow,focusWords};
+}
+export function localNarrative(query,context="",visited=[]){
+ const q=recent(query),prior=context||String(query).split(/\nRefinement: /).slice(0,-1).join("\n");
+ const rank=rankEvidence(q,prior,visited),matched=terms.filter(t=>t.test.test(q));
+ const ids=rank.ids.length?rank.ids:planIntent("all",q).ranked.map(d=>d.id).filter(id=>!rank.excluded.includes(id)).slice(0,3);
+ const chapters=ids.map(id=>{
+  const p=getProject(id);
+  const relevant=rank.records.filter(r=>r.project===id&&r.score>0).map(r=>r.id);
+  const explicit=projectFacts(id).filter(f=>f.label).map(f=>f.id);
+  const refs=Array.from(new Set([...relevant,...explicit,id+".evidence",id+".overview",id+".process"])).slice(0,5);
+  return {heading:p.headline,connection:"",format:refs.some(ref=>getFact(ref)?.label)?"evidence":p.asset||p.video?"visual":"editorial",facts:refs};
+ });
+ const lead=chapters.flatMap(c=>c.facts).find(id=>getFact(id)?.label)||chapters[0]?.facts[0]||"";
+ return {title:matched.length===1?matched[0].title:rank.relevant?"Selected evidence for your interest":"An introduction to my creative work",intro:rank.relevant?"Relevant documented work, prioritised around your latest request.":"No clear evidence match was found. These are general portfolio examples, not proof of the requested experience.",chapters,gaps:[],source:"local",leadFact:lead,followups:[],match:rank.relevant?"related":"unclear"};
 }
 export function validateNarrative(input,query){
  if(!input||typeof input!=="object"||!Array.isArray(input.chapters)||!Array.isArray(input.gaps))return null;
@@ -208,5 +250,8 @@ export function validateNarrative(input,query){
  }
  const norm=s=>s.toLowerCase().replace(/\s+/g," ").trim();
  const gaps=[...new Set(input.gaps.filter(v=>typeof v==="string"&&v.trim().length>=4&&v.length<=180&&norm(query).includes(norm(v))).map(v=>clean(v,180)))].slice(0,4);
- return {title,intro,chapters,gaps,source:"gemini"};
+ const leadFact=typeof input.leadFact==="string"&&used.has(input.leadFact)?input.leadFact:chapters.flatMap(c=>c.facts).find(id=>getFact(id)?.label)||chapters[0].facts[0];
+ const followups=Array.isArray(input.followups)?input.followups.filter(f=>f&&typeof f==="object"&&typeof f.question==="string"&&f.question.length<=150&&f.question.trim().length>8&&typeof f.fact==="string"&&getFact(f.fact)).map(f=>({question:clean(f.question,150),fact:f.fact})).filter((f,i,a)=>a.findIndex(x=>x.question===f.question)===i).slice(0,2):[];
+ const match=["direct","related","unclear"].includes(input.match)?input.match:"related";
+ return {title,intro,chapters,gaps,source:"gemini",leadFact,followups,match};
 }
