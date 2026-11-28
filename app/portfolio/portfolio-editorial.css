@@ -63,3 +63,17 @@
 .pe-root .pe-fragment>.pe-fragment-arrow{position:absolute;right:12px;bottom:10px;font-size:14px;opacity:.65}
 .pe-root .pe-exploration{font-size:10px;letter-spacing:.13em}
 @media(max-width:640px){.pe-root .pe-metric{font-size:30px}.pe-root .pe-fragment-title{font-size:18px}}
+
+/* Motion is tied to actual interaction and curation, never the idle welcome. */
+.pe-root .pe-image{transition:transform .65s cubic-bezier(.22,1,.36,1)}
+.pe-root .pe-media:hover .pe-image{transform:scale(1.045)}
+.pe-root .pe-image-reveal{position:absolute;inset:0;pointer-events:none;background:#c7fa42;transform-origin:right center;z-index:2}
+.pe-root .pe-processing{position:relative}
+.pe-root .pe-processing:after{content:"";position:absolute;bottom:-1px;left:0;width:25%;height:2px;background:#94c923;animation:pe-scan 1.25s ease-in-out infinite}
+@keyframes pe-scan{0%{left:0;opacity:.3}50%{opacity:1}100%{left:75%;opacity:.3}}
+.pe-root .pe-live-status{display:flex;align-items:center;gap:8px;color:#416000;font-size:10px}
+.pe-root .pe-live-status:before{content:"";width:7px;height:7px;background:#94c923;animation:pe-pulse .9s ease-in-out infinite alternate}
+@keyframes pe-pulse{from{opacity:.35;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+.pe-root .pe-fragment-arrow{transition:transform .25s ease}
+.pe-root .pe-tile:hover .pe-fragment-arrow{transform:translate(3px,-3px)}
+@media(prefers-reduced-motion:reduce){.pe-root .pe-image,.pe-root .pe-fragment-arrow{transition:none!important;transform:none!important}.pe-root .pe-processing:after,.pe-root .pe-live-status:before{animation:none!important}}
