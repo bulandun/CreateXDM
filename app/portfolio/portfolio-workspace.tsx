@@ -1,0 +1,125 @@
+"use client";
+import {useEffect,useRef,useState,type FormEvent} from "react";
+import Image from "next/image";
+import {motion,AnimatePresence,useReducedMotion} from "framer-motion";
+import {projects,getProject,related,planIntent,type Project} from "./intent-engine.mjs";
+import {getFact,localNarrative,validateNarrative,type Narrative} from "./narrative-engine.mjs";
+import ProjectMedia,{hasVisual} from "./project-media";
+type Tile={id:string;project:string;src?:string;video?:string;label:string;kind:"image"|"video"|"text"|"evidence"};
+type Controls={meaning:number;depth:number;structure:number;discipline:number};
+const initialControls:Controls={meaning:3,depth:2,structure:2,discipline:3};
+const accent="#9e365b";
+const soft="text-xs text-[#716660] hover:text-[#9e365b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e365b]";
+const action="text-sm font-medium text-[#9e365b] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e365b]";
+const examples=["Creative leadership and AI","Commercial storytelling","Education and innovation"];
+const elder="https://res.cloudinary.com/gz176tbz/image/upload/f_auto,q_auto,w_700/";
+const gallery:Record<string,Tile[]>={
+ designxdm:[{id:"dx1",project:"designxdm",src:"https://www.designxdm.com/images/aboutPage/grid.png",label:"Visual research",kind:"image"},{id:"dx2",project:"designxdm",src:"https://www.designxdm.com/images/aboutPage/abstract.png",label:"Visual reference",kind:"image"}],
+ unblank:[{id:"u1",project:"unblank",src:"/hackathon/01.png",label:"Student football-shirt design",kind:"image"},{id:"u2",project:"unblank",src:"/hackathon/m01.png",label:"Student visual research",kind:"image"},{id:"u3",project:"unblank",src:"/hackathon/06.png",label:"Student design",kind:"image"},{id:"u4",project:"unblank",src:"/hackathon/event-01.webp",label:"Hackathon workshop",kind:"image"}],
+ eldernight:[{id:"e1",project:"eldernight",src:elder+"v1793311633/eldernight/starless-fleet.png",label:"Starless Fleet",kind:"image"},{id:"e2",project:"eldernight",src:elder+"v1794175698/eldernight/eldernight/crimson-cathedral.png",label:"Crimson Cathedral",kind:"image"},{id:"e3",project:"eldernight",src:elder+"v1793311788/eldernight/starless-memory.png",label:"Starless Memory",kind:"image"}],
+ showreel:[{id:"v1",project:"showreel",video:"/videos/showreel.mp4",label:"Creative technology showreel",kind:"video"}]
+};
+function tilesFor(p:Project,available:string[]):Tile[]{
+ const asset=p.asset&&available.includes(p.asset)?[{id:p.id+"-screen",project:p.id,src:p.asset,label:p.title+" screenshot",kind:"image" as const}]:[];
+ return [...asset,...(gallery[p.id]||[]),{id:p.id+"-text",project:p.id,label:p.headline,kind:"text"},{id:p.id+"-evidence",project:p.id,label:p.evidence,kind:"evidence"}];
+}
+function TileContent({tile,p}:{tile:Tile;p:Project}){
+ const [failed,setFailed]=useState(false);
+ if(tile.src&&!failed)return <Image src={tile.src} alt={tile.label} fill unoptimized={tile.src.startsWith("https://")} sizes="(max-width:700px) 45vw, 330px" draggable={false} className="pointer-events-none object-cover" onError={()=>setFailed(true)}/>;
+ if(tile.video)return <video src={tile.video+"#t=1"} muted playsInline preload="metadata" className="pointer-events-none h-full w-full object-cover"/>;
+ return <div className={"flex h-full flex-col justify-between p-3 sm:p-4 "+(tile.kind==="evidence"?"bg-[#efdce2]":"bg-[#e9e0d6]")}><span className="text-[9px] uppercase tracking-[.12em] text-[#806d66]">{p.title}</span><span className={"line-clamp-4 leading-tight tracking-[-.03em] "+(tile.kind==="evidence"?"text-[clamp(.85rem,1.6vw,1.35rem)] text-[#9e365b]":"text-[clamp(.95rem,1.8vw,1.55rem)] text-[#51413c]")}>{failed?p.headline:tile.label}</span></div>;
+}
+const defaultIds=["designxdm","unblank","eldernight","showreel","lynk","colab","field","geely","reports","research"];
+export default function PortfolioWorkspace({availableImages}:{availableImages:string[]}){
+ const [welcome,setWelcome]=useState(true),[draft,setDraft]=useState(""),[brief,setBrief]=useState(""),[narrative,setNarrative]=useState<Narrative|null>(null);
+ const [selected,setSelected]=useState<string|null>(null),[tab,setTab]=useState<"selection"|"board">("board"),[panel,setPanel]=useState(true);
+ const [controls,setControls]=useState<Controls>(initialControls),[busy,setBusy]=useState(false),[zoom,setZoom]=useState(100),[expanded,setExpanded]=useState(false),[editing,setEditing]=useState(false);
+ const [saved,setSaved]=useState<string[]>([]),[dossier,setDossier]=useState(false),[about,setAbout]=useState(false);
+ const reduced=useReducedMotion(),seq=useRef(0),request=useRef<AbortController|null>(null),input=useRef<HTMLTextAreaElement>(null);
+ const [prior,setPrior]=useState<{brief:string;narrative:Narrative|null}[]>([]);
+ useEffect(()=>{const t=setTimeout(()=>setWelcome(false),window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:950);return()=>clearTimeout(t);},[]);
+ useEffect(()=>()=>{seq.current++;request.current?.abort();},[]);
+ useEffect(()=>{if(editing)input.current?.focus();},[editing]);
+ useEffect(()=>{if(window.innerWidth<640)setPanel(false);},[]);
+ useEffect(()=>{if(!expanded)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setExpanded(false);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[expanded]);
+ const narrativeIds=narrative?Array.from(new Set(narrative.chapters.flatMap(c=>c.facts.map(id=>getFact(id)?.project).filter((id):id is string=>!!id)))):[];
+ const ranked=brief?Array.from(new Set([...narrativeIds,...planIntent("all",brief).ranked.map(d=>d.id)])):defaultIds;
+ const count=controls.discipline>=4?3:controls.discipline>=2?5:8;
+ const primaryIds=(brief&&controls.discipline>=4&&narrativeIds.length?narrativeIds:ranked).slice(0,count);
+ const ids=Array.from(new Set([...primaryIds,...saved])).slice(0,10);
+ const groups=ids.map(id=>tilesFor(getProject(id)!,availableImages));
+ const boardTiles:Tile[]=[];
+ const per=controls.depth>=4?4:controls.depth>=2?2:1;
+ for(let i=0;i<per;i++){for(const group of groups){const source=controls.meaning>=4?[...group].sort((a,b)=>Number(b.kind==="evidence")-Number(a.kind==="evidence")):group;if(source[i])boardTiles.push(source[i]);}}
+ const all=boardTiles.slice(0,16);
+ const tile=all.find(t=>t.id===selected)||projects.flatMap(p=>tilesFor(p,availableImages)).find(t=>t.id===selected)||null;
+ const project=tile?getProject(tile.project):undefined;
+ const chosenChapter=project&&narrative?.chapters.find(c=>c.facts.some(id=>getFact(id)?.project===project.id));
+ const links=project?related(project.id).filter(r=>getProject(r.id)).slice(0,3):[];
+ function stop(){seq.current++;request.current?.abort();setBusy(false);}
+ function reset(){stop();setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(true);setExpanded(false);setEditing(false);setControls(initialControls);setPrior([]);setAbout(false);setDossier(false);}
+ function choose(id:string){setSelected(id);setTab("selection");setPanel(true);setAbout(false);setDossier(false);setExpanded(false);}
+ function focusProject(id:string){const p=getProject(id);if(!p)return;const first=tilesFor(p,availableImages)[0];if(!ids.includes(id)){setSaved(s=>s.includes(id)?s:[...s,id]);}choose(first.id);}
+ function undo(){stop();const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft(last.brief);setSelected(null);setTab("board");}
+ async function compose(value:string){
+  const q=value.trim();if(!q)return;stop();const ticket=seq.current;const controller=new AbortController();request.current=controller;
+  setPrior(h=>[...h,{brief,narrative}]);setBrief(q);setDraft(q);setNarrative(localNarrative(q));setSelected(null);setPanel(true);setTab("board");setEditing(false);setBusy(true);setAbout(false);setDossier(false);
+  const timeout=setTimeout(()=>controller.abort(),9500);
+  try{const r=await fetch("/portfolio/api/narrative",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q}),signal:controller.signal});if(r.ok){const data=await r.json();if(ticket!==seq.current)return;if(data.source==="gemini"){const valid=validateNarrative(data,q);if(valid)setNarrative(valid);}}}catch{}finally{clearTimeout(timeout);if(ticket===seq.current)setBusy(false);}
+ }
+ function submit(e:FormEvent){e.preventDefault();void compose(draft);}
+ function toggleSave(id:string){setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);}
+ const columns=controls.structure>=4?3:controls.structure>=2?4:5;
+ const canvasScale=zoom/100;
+ return <div className="flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#f8f4ed] text-[#302b29]" style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
+ <AnimatePresence mode="wait" initial={false}>{welcome?
+ <motion.div key="welcome" exit={{opacity:0}} className="flex flex-1 items-center justify-center"><motion.button onClick={()=>setWelcome(false)} initial={reduced?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} className="px-5 text-center text-[clamp(2.2rem,5.5vw,4.2rem)] tracking-[-.04em]">Welcome to my portfolio<span style={{color:accent}}>.</span></motion.button></motion.div>:
+ <motion.div key="workspace" initial={reduced?false:{opacity:0}} animate={{opacity:1}} className="flex min-h-0 flex-1 flex-col">
+ <header className="flex h-12 shrink-0 items-center justify-between border-b border-[#e0d4ca] px-4 sm:px-6"><span className="text-sm font-medium tracking-tight">Brendan Donnelly<span style={{color:accent}}>.</span></span><div className="flex items-center gap-4"><span className="hidden text-[10px] uppercase tracking-widest text-[#9e365b] sm:inline">Adaptive portfolio</span><button className={soft} onClick={()=>{setAbout(v=>!v);setPanel(true);setDossier(false);}}>About</button><button className={soft} onClick={reset}>Reset</button></div></header>
+ <div className="relative flex min-h-0 flex-1 gap-2 p-2 sm:gap-3 sm:p-3">
+ <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
+  <div className="shrink-0 px-2 pb-2 pt-1 sm:px-3">
+   <div className="flex items-center justify-between gap-2"><span className="text-[10px] uppercase tracking-[.13em] text-[#827572]">Portfolio / exploration</span>{prior.length>0&&<button onClick={undo} className={soft}>↶ Undo</button>}</div>
+   <h1 className="mt-1 text-base font-medium tracking-tight sm:text-lg">{narrative?.title||"Explore my creative practice"}<span style={{color:accent}}>.</span></h1>
+   {editing||!brief?<form onSubmit={submit} className="mt-2 flex max-w-[680px] items-end gap-2 rounded-sm border border-[#dfcfc9] bg-[#faf7f2] px-3 py-1"><span className="mb-2 text-[#9e365b]">✦</span><textarea ref={input} value={draft} onChange={e=>setDraft(e.target.value)} rows={draft.length>300?3:1} maxLength={9000} placeholder="What are you looking for? Describe an interest or paste a job description." aria-label="Portfolio intention" className="min-w-0 flex-1 resize-none bg-transparent py-2 text-xs leading-relaxed outline-none sm:text-sm" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void compose(draft);}}}/><button disabled={!draft.trim()} className={action+" mb-2 disabled:opacity-40"} aria-label="Curate portfolio" type="submit">→</button></form>:<button onClick={()=>{setDraft(brief);setEditing(true);}} className="mt-2 flex max-w-[680px] items-center gap-2 rounded-sm border border-[#dfcfc9] bg-[#faf7f2] px-3 py-2 text-left text-xs text-[#655851]"><span style={{color:accent}}>✦</span><span className="min-w-0 flex-1 truncate">{brief}</span><span style={{color:accent}}>↗</span></button>}
+   {!brief&&<div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">{examples.map(t=><button key={t} onClick={()=>void compose(t)} className={soft}>{t}</button>)}</div>}
+  </div>
+  <div className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-sm" aria-label="Adaptive visual portfolio canvas">
+   <motion.div layout={!reduced} className="mx-auto grid min-h-full content-center items-start gap-2 px-2 py-3 sm:gap-3 sm:px-4" style={{gridTemplateColumns:"repeat("+columns+", minmax(0,1fr))",width:canvasScale*100+"%",minWidth:columns*78+"px"}}>
+    <AnimatePresence initial={false}>{all.map((t,i)=>{const p=getProject(t.project)!;const active=selected===t.id;const featured=i===0&&controls.structure<4&&columns>2;return <motion.button layout={!reduced} key={t.id} initial={reduced?false:{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0,scale:.96}} transition={{duration:reduced?0:.28}} onClick={()=>choose(t.id)} aria-label={p.title+": "+t.label} aria-pressed={active} className={"group relative min-w-0 overflow-hidden text-left outline-none focus-visible:ring-2 focus-visible:ring-[#9e365b] "+(active?"ring-2 ring-[#9e365b] ring-offset-2 ring-offset-[#f8f4ed]":"")} style={{gridColumn:featured?"span 2":"span 1"}}><div className="relative overflow-hidden bg-[#e9e0d6]" style={{aspectRatio:featured?"2.15":controls.structure>=4?"1.5":i%3===0?"1.7":"1.38"}}><TileContent key={t.id} tile={t} p={p}/>{t.video&&<span className="absolute inset-0 flex items-center justify-center text-2xl text-white">▶</span>}<span className="absolute bottom-0 left-0 right-0 bg-[#302b29]/70 px-2 py-1.5 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{p.title} · {t.label}</span></div></motion.button>;})}</AnimatePresence>
+   </motion.div>
+   {busy&&<div role="status" className="pointer-events-none sticky bottom-2 mx-auto flex w-fit items-center gap-2 rounded-full border border-[#e4c5d0] bg-[#faf5ef] px-3 py-2 text-xs text-[#9e365b]">{[0,1,2].map(i=><motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-[#b66c89]" animate={reduced?{opacity:1}:{opacity:[.3,1,.3],y:[0,-3,0]}} transition={{duration:.7,repeat:reduced?0:Infinity,delay:i*.1}}/>)}<span>Recomposing your exhibition…</span></div>}
+  </div>
+  <div className="shrink-0 rounded-md border border-[#e1d5ce] bg-[#faf7f2] px-3 py-2">
+   <div className="flex items-center justify-between"><span className="text-[11px] font-medium">Exploration controls</span><span className="hidden text-[10px] text-[#827572] sm:inline">Adjust the composition, not the content</span></div>
+   <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">{(["meaning","depth","structure","discipline"] as const).map(key=><label key={key} className="min-w-0 text-[10px] capitalize text-[#716660]" title={{meaning:"Prioritise evidence and outcomes",depth:"Number of fragments per project",structure:"Regularity and size of the layout",discipline:"Limit the number of projects"}[key]}>{key}<div className="flex items-center gap-1"><input type="range" min={0} max={5} step={1} value={controls[key]} onChange={e=>setControls(s=>({...s,[key]:Number(e.target.value)}))} className="h-4 w-full min-w-0 accent-[#9e365b]"/><span className="w-3 text-[#9e365b]">{controls[key]}</span></div></label>)}</div>
+  </div>
+  <div className="flex shrink-0 items-center justify-between gap-2 px-1 pt-2 text-[10px] text-[#716660]"><button className={soft} onClick={()=>{setDossier(v=>!v);setPanel(true);setAbout(false);}}>Dossier · {saved.length}</button><button className={soft} onClick={()=>setPanel(v=>!v)}>{panel?"Hide":"Show"} intelligence</button><div className="flex items-center gap-2"><button aria-label="Zoom out" onClick={()=>setZoom(v=>Math.max(70,v-10))} className={soft}>−</button><span>{zoom}%</span><button aria-label="Zoom in" onClick={()=>setZoom(v=>Math.min(160,v+10))} className={soft}>+</button></div></div>
+ </section>
+ <AnimatePresence>{panel&&<motion.aside initial={reduced?false:{opacity:0,x:10}} animate={{opacity:1,x:0}} exit={{opacity:0}} transition={{duration:reduced?0:.22}} className="absolute inset-y-2 right-2 z-20 flex w-[min(90vw,340px)] flex-col overflow-hidden rounded-lg border border-[#e0d4ca] bg-[#faf7f2] shadow-[0_3px_18px_rgba(62,44,37,.07)] sm:static sm:z-auto sm:w-[300px] sm:shrink-0 lg:w-[350px]">
+  <div className="flex shrink-0 items-center gap-1 border-b border-[#e0d4ca] p-3"><button onClick={()=>{setTab("selection");setAbout(false);setDossier(false);}} className={"flex-1 rounded-sm px-2 py-2 text-xs "+(tab==="selection"&&!about&&!dossier?"bg-[#efdee3] text-[#9e365b]":"text-[#716660]")}>Selected work</button><button onClick={()=>{setTab("board");setAbout(false);setDossier(false);}} className={"flex-1 rounded-sm px-2 py-2 text-xs "+(tab==="board"&&!about&&!dossier?"bg-[#efdee3] text-[#9e365b]":"text-[#716660]")}>Whole board ✦</button><button onClick={()=>setPanel(false)} aria-label="Close intelligence panel" className={soft+" px-1"}>×</button></div>
+  <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4" tabIndex={0} aria-label="Portfolio intelligence">
+   {about?<><h2 className="text-2xl tracking-tight">Brendan Donnelly.</h2><p className="mt-4 text-sm leading-relaxed">Creative practitioner and founder with international experience across brand innovation, film, interactive design and emerging technology.</p><p className="mt-3 text-sm leading-relaxed text-[#716660]">MSc, University of Oxford · MA, Graphic Design · BA, Fine Art. Published in MIT Press’s Design Issues; expert commentary in WIRED.</p><a href="mailto:brendan@designxdm.com" className={action+" mt-5 inline-block"}>Contact ↗</a></>:
+   dossier?<><h2 className="text-xl tracking-tight">Your dossier.</h2><p className="mt-2 text-xs text-[#716660]">Saved projects stay on your board.</p><div className="mt-4 space-y-3">{saved.length?saved.map(id=><div key={id} className="flex items-center justify-between border-b border-[#e0d4ca] pb-2"><button className={action} onClick={()=>focusProject(id)}>{getProject(id)?.title}</button><button onClick={()=>toggleSave(id)} className={soft}>Remove</button></div>):<p className="text-sm text-[#716660]">Select a fragment and save the project to collect your own exhibition.</p>}</div></>:
+   tab==="selection"&&project&&tile?<><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] uppercase tracking-wider text-[#9e365b]">Selected work</p><h2 className="mt-1 text-xl font-medium tracking-tight">{project.title}</h2><p className="mt-1 text-xs text-[#716660]">{project.kind}</p></div><button className={soft} onClick={()=>toggleSave(project.id)}>{saved.includes(project.id)?"Saved ✓":"+ Save"}</button></div>
+    <div className="relative mt-4 aspect-video overflow-hidden bg-[#e9e0d6]"><TileContent key={"detail"+tile.id} tile={tile} p={project}/></div><p className="mt-2 text-xs text-[#716660]">{tile.label}</p>
+    <button onClick={()=>setExpanded(true)} className="mt-3 w-full rounded-sm bg-[#efdee3] px-3 py-2 text-left text-xs font-medium text-[#9e365b]">✦ Explore project in depth ↗</button>
+    <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">Meaning</h3><p className="mt-2 text-sm leading-relaxed text-[#514846]">{chosenChapter?.connection||project.overview}</p></div>
+    <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">My role</h3><p className="mt-2 text-sm leading-relaxed text-[#514846]">{project.process}</p></div>
+    <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">Evidence</h3><p className="mt-2 text-sm leading-relaxed text-[#9e365b]">{project.evidence}</p></div>
+    <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">Connections</h3><div className="mt-2 space-y-3">{links.map(r=><div key={r.id}><button onClick={()=>focusProject(r.id)} className={action}>{getProject(r.id)?.title} ↗</button><p className="mt-1 text-xs leading-relaxed text-[#716660]">{r.reason}</p></div>)}</div></div>
+    {project.href&&<a href={project.href} target="_blank" rel="noopener noreferrer" className={action+" mt-4 inline-block"}>Visit project ↗</a>}
+   </>:<><p className="text-[10px] uppercase tracking-[.12em] text-[#9e365b]">Whole board intelligence</p><h2 className="mt-2 text-xl leading-tight tracking-tight">{narrative?.title||"A connected creative practice"}.</h2><p className="mt-3 text-sm leading-relaxed text-[#514846]">{narrative?.intro||"Explore the visual fragments. Select any image or achievement to discover its meaning, creative process and connections to the rest of my work."}</p>
+    {brief&&<div className="mt-4 rounded-sm border border-[#e4d2d9] bg-[#f3e9eb] p-3"><p className="text-[9px] uppercase tracking-widest text-[#9e365b]">Exploring this intention</p><p className="mt-1 line-clamp-5 text-xs leading-relaxed">{brief}</p></div>}
+    {narrative?.chapters.map((c,i)=><div key={i} className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-sm font-medium">{c.heading}</h3>{c.connection&&<p className="mt-2 text-xs leading-relaxed text-[#716660]">{c.connection}</p>}{c.facts.map(id=>{const f=getFact(id);return f?<button key={id} onClick={()=>focusProject(f.project)} className="mt-2 block text-left text-xs leading-relaxed text-[#514846] hover:text-[#9e365b]">{f.text} <span style={{color:accent}}>↗</span></button>:null;})}</div>)}
+    {!narrative&&<div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">Explore themes</h3><div className="mt-2 flex flex-wrap gap-2">{["Creative AI","Brand and innovation","Education","Experimental interfaces","Cultural storytelling"].map(t=><button key={t} onClick={()=>void compose(t)} className="rounded-full border border-[#dec4cc] px-2 py-1 text-xs text-[#9e365b]">{t}</button>)}</div></div>}
+    {narrative?.gaps.length? <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">Further evidence needed</h3>{narrative.gaps.map(g=><p key={g} className="mt-2 text-xs leading-relaxed text-[#716660]">{g}</p>)}</div>:null}
+    <p className="mt-5 text-[10px] leading-relaxed text-[#827572]">{busy?"Curating…":narrative?.source==="gemini"?"Gemini-curated, using existing portfolio evidence.":narrative?"Local selection; live curation unavailable.":"Enter an intention to personalise the board."} Requests are sent to Gemini; omit confidential details.</p>
+   </>}
+  </div>
+ </motion.aside>}</AnimatePresence>
+ </div>
+ <AnimatePresence>{expanded&&project&&<motion.div key="detail" role="dialog" aria-modal="true" aria-label={project.title} initial={reduced?false:{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="absolute inset-0 z-40 flex items-center justify-center bg-[#302b29]/25 p-4" onClick={()=>setExpanded(false)}><div className="flex max-h-[90dvh] w-full max-w-[800px] flex-col overflow-hidden rounded-lg border border-[#e0d4ca] bg-[#f8f4ed] p-5" onClick={e=>e.stopPropagation()}><div className="flex shrink-0 items-center justify-between gap-3"><h2 className="text-2xl tracking-tight">{project.title}.</h2><button className={action} onClick={()=>setExpanded(false)}>Close ×</button></div><div className="mt-4 min-h-0 overflow-auto"><div className={hasVisual(project,availableImages)?"grid gap-5 sm:grid-cols-2":"max-w-xl"}>{hasVisual(project,availableImages)&&<ProjectMedia project={project} available={availableImages} detail="overview" onExplore={()=>{}}/>}<div className="space-y-3 text-sm leading-relaxed">{[project.overview,project.process,project.evidence,project.tech].map(t=><p key={t}>{t}</p>)}{project.href&&<a className={action} href={project.href} target="_blank" rel="noopener noreferrer">Visit project ↗</a>}</div></div></div></div></motion.div>}</AnimatePresence>
+ </motion.div>}</AnimatePresence>
+ </div>;
+}
