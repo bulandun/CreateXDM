@@ -11,3 +11,5 @@ export function getProject(id:string):Project|undefined;
 export function planIntent(focus?:Focus,query?:string):Plan;
 export function related(id:string):{id:string;label:string;reason:string}[];
 export function contextText(p:Project,focus:Focus,depth:Depth):string;
+
+export function recommendNext(plan:Plan,current:string,visited?:string[],interest?:string):{id:string;score:number;reason:string}|null;

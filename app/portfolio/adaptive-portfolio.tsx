@@ -1,98 +1,99 @@
 "use client";
 
-import {useRef,useState,type FormEvent} from "react";
-import {motion,AnimatePresence,useReducedMotion} from "framer-motion";
+import {useEffect,useRef,useState,type FormEvent} from "react";
+import {motion,useReducedMotion} from "framer-motion";
 import Image from "next/image";
-import {projects,intentions,planIntent,getProject,related,type Focus,type Project} from "./intent-engine.mjs";
+import {projects,intentions,planIntent,getProject,recommendNext,type Focus,type Plan,type Project} from "./intent-engine.mjs";
 
-const label="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#686862]";
-const action="text-sm font-medium underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a63820]";
-const initial=planIntent();
+type View="discover"|"project"|"index"|"about";
+type Detail="overview"|"role"|"results"|"technology";
+type State={view:View;plan:Plan;id:string;detail:Detail;visited:string[]};
+const initial:State={view:"discover",plan:planIntent(),id:"designxdm",detail:"overview",visited:[]};
+const accent="#9e365b";
+const small="text-sm font-medium text-[#655e5c] transition-colors hover:text-[#9e365b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9e365b]";
+const pink="text-sm font-medium text-[#9e365b] transition-colors hover:text-[#742340] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9e365b]";
+const choices:[Focus,string][]=[["ai","Creative AI"],["design","Design & innovation"],["technology","Creative technology"],["education","Education & impact"],["experiment","Experimental projects"]];
+const details:{id:Detail;label:string}[]=[{id:"role",label:"My role"},{id:"results",label:"Impact"},{id:"technology",label:"Technology"}];
+
 export default function AdaptivePortfolio({availableImages}:{availableImages:string[]}){
- const [plan,setPlan]=useState(initial);
- const [input,setInput]=useState("");
- const [active,setActive]=useState(initial.ranked[0].id);
- const [detail,setDetail]=useState(false);
- const [index,setIndex]=useState(false);
- const [connections,setConnections]=useState(false);
- const [why,setWhy]=useState(false);
- const [about,setAbout]=useState(false);
- const stage=useRef<HTMLElement>(null);
+ const [welcome,setWelcome]=useState(true);
+ const [state,setState]=useState<State>(initial);
+ const [history,setHistory]=useState<State[]>([]);
+ const [custom,setCustom]=useState(false);
+ const [query,setQuery]=useState("");
+ const [more,setMore]=useState(false);
  const heading=useRef<HTMLHeadingElement>(null);
+ const input=useRef<HTMLInputElement>(null);
  const reduced=useReducedMotion();
- const p=getProject(active)!;
- const ordered=plan.ranked.map(d=>getProject(d.id)!).filter(Boolean);
- const others=ordered.filter(x=>x.id!==active);
- const decision=plan.ranked.find(d=>d.id===active);
- const focusLabel=intentions.find(i=>i.id===plan.focus)!.label;
- const transition={duration:reduced?0:0.22};
- const image=p.asset&&availableImages.includes(p.asset)?p.asset:p.fallback;
- function apply(focus:Focus,query=""){
-   const next=planIntent(focus,query);
-   setPlan(next);setActive(next.ranked[0].id);setDetail(next.depth==="detail");setIndex(false);setConnections(false);setWhy(false);
+ const first=useRef(true);
+ const project=getProject(state.id)!;
+ const recommended=recommendNext(state.plan,state.id,state.visited,state.detail);
+ const next=recommended?getProject(recommended.id):undefined;
+ const image=project.asset&&availableImages.includes(project.asset)?project.asset:project.fallback;
+ const transition={duration:reduced?0:0.32};
+ useEffect(()=>{
+   const timer=window.setTimeout(()=>setWelcome(false),window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:950);
+   return ()=>window.clearTimeout(timer);
+ },[]);
+ useEffect(()=>{
+   if(welcome)return;
+   if(first.current){first.current=false;return;}
+   heading.current?.focus({preventScroll:true});
+   window.scrollTo({top:0,behavior:"auto"});
+ },[welcome,state.view,state.id]);
+ useEffect(()=>{if(custom)input.current?.focus();},[custom]);
+ function navigate(nextState:State){
+   setHistory(h=>[...h,state]);setState(nextState);setCustom(false);setMore(false);
  }
- function choose(focus:Focus){setInput("");apply(focus);}
- function select(id:string){
-   setActive(id);setIndex(false);setDetail(false);setConnections(false);setWhy(false);
-   requestAnimationFrame(()=>{heading.current?.focus({preventScroll:true});if(stage.current&&stage.current.getBoundingClientRect().top<0)stage.current.scrollIntoView({block:"start",behavior:reduced?"auto":"smooth"});});
+ function back(){if(!history.length){home();return;}setState(history[history.length-1]);setHistory(h=>h.slice(0,-1));setMore(false);setCustom(false);}
+ function home(){setWelcome(false);setState(initial);setHistory([]);setQuery("");setCustom(false);setMore(false);}
+ function explore(focus:Focus,text=""){
+   const plan=planIntent(focus,text),id=plan.ranked[0].id;
+   if(focus==="all"&&!text){navigate({...initial,view:"index",plan});return;}
+   navigate({view:"project",plan,id,visited:[id],detail:plan.depth==="detail"?"technology":"overview"});
  }
- function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();apply("all",input);}
- function intro(project:Project){
-   if(plan.focus==="education")return project.id==="unblank"?project.overview:project.evidence;
-   if(plan.focus==="technology"||plan.focus==="ai")return project.tech;
-   if(plan.focus==="design")return project.process;
-   return project.overview;
+ function open(id:string){navigate({...state,view:"project",id,detail:"overview",visited:Array.from(new Set([...state.visited,id]))});}
+ function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();if(query.trim())explore("all",query.trim());}
+ function intro(p:Project){
+   if(state.plan.focus==="ai"||state.plan.focus==="technology")return p.overview+" "+p.tech;
+   if(state.plan.focus==="education")return p.overview+" "+p.evidence;
+   return p.overview;
  }
- return <div className="mx-auto max-w-[1120px] px-6 sm:px-10 lg:px-12">
-   <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#d0cfc8] py-5">
-     <span className="text-sm font-bold tracking-tight">BRENDAN DONNELLY<span className="text-[#a63820]">.</span></span>
-     <div className="flex items-center gap-5"><button type="button" className={action} onClick={()=>setAbout(v=>!v)} aria-expanded={about}>{about?"Close about":"About"}</button><button type="button" className={action} onClick={()=>{setIndex(v=>!v);setConnections(false);}} aria-expanded={index}>{index?"Close index":"All work"} <span aria-hidden="true">↗</span></button></div>
-   </header>
-   {about&&<section className="border-b border-[#d0cfc8] py-6" aria-label="About Brendan Donnelly"><p className="max-w-3xl text-base leading-relaxed">Creative practitioner and founder working across art direction, brand innovation, film, interactive design and emerging technology. MSc, University of Oxford · MA, Graphic Design · BA, Fine Art. Published in MIT Press&apos;s Design Issues; expert commentary in WIRED.</p><a href="mailto:brendan@designxdm.com" className="mt-3 inline-block text-sm font-semibold underline underline-offset-4">Get in touch ↗</a></section>}
-   <section className="pb-8 pt-10 sm:pt-14">
-     <h1 className="max-w-3xl text-[clamp(2.7rem,6.2vw,5.5rem)] font-black leading-[0.96] tracking-[-0.065em]">Creativity has no<br className="hidden sm:block"/> fixed <span className="text-[#a63820]">interface.</span></h1>
-     <p className="mt-4 max-w-xl text-base leading-relaxed text-[#55554f]">An exploration of design, intelligence and emerging creative technologies.</p>
-     <form onSubmit={submit} className="mt-8 flex max-w-3xl items-center gap-3 border-b border-[#888780] pb-2">
-       <label htmlFor="portfolio-intent" className="sr-only">What would you like to explore?</label>
-       <input id="portfolio-intent" value={input} onChange={e=>setInput(e.target.value)} placeholder="What would you like to explore?" maxLength={240} className="min-w-0 flex-1 bg-transparent py-2 text-lg tracking-tight outline-none placeholder:text-[#62625c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a63820] sm:text-xl"/>
-       <button type="submit" className="px-2 py-1 text-xl font-semibold text-[#a63820] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a63820]" aria-label="Explore your intention">→</button>
-     </form>
-     <div className="mt-4 flex flex-wrap gap-x-5 gap-y-3" role="group" aria-label="Choose an intention">{intentions.map(i=><button type="button" key={i.id} aria-pressed={plan.focus===i.id} onClick={()=>choose(i.id)} className={`border-b pb-1 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#a63820] ${plan.focus===i.id?"border-[#a63820] text-[#a63820]":"border-transparent text-[#55554f] hover:border-[#a63820]"}`}>{i.label}</button>)}</div>
-   </section>
-   <section ref={stage} id="exhibition" aria-label="Selected work" className="scroll-mt-4 border-t border-[#d0cfc8] pb-8 pt-5">
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-     <p className={label} aria-live="polite">{index?"Complete index":focusLabel} <span className="ml-2 text-[#a63820]">/</span> <span className="ml-2">{index?projects.length+" projects":"Selected work"}</span></p>
-     <div className="flex items-center gap-4"><button type="button" className={action} onClick={()=>setWhy(v=>!v)} aria-expanded={why}>{why?"Hide reason":"Why this?"}</button>{plan.focus!=="all"||plan.query?<button type="button" className={action} onClick={()=>choose("all")}>Reset</button>:null}</div>
+ const detailText=state.detail==="role"?project.process:state.detail==="results"?project.evidence:project.tech;
+ const viewKey=welcome?"welcome":state.view==="project"?state.id:state.view;
+ return <div className="mx-auto flex min-h-[100svh] w-full max-w-[1050px] flex-col px-6 sm:px-12" style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
+  {welcome?<motion.section initial={reduced?false:{opacity:0,y:7}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:0.45}} className="flex flex-1 items-center justify-center text-center">
+   <button type="button" onClick={()=>setWelcome(false)} className="px-2 py-6 text-[clamp(2rem,5.4vw,4rem)] font-normal leading-[1.15] tracking-[-0.035em] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9e365b]">Welcome to my portfolio<span style={{color:accent}}>.</span></button>
+  </motion.section>:
+  <>
+  {state.view!=="discover"&&<header className="flex items-center justify-between gap-5 pt-6 sm:pt-9"><button type="button" onClick={back} className={small}>← Back</button><button type="button" onClick={home} className={small}>Start again</button></header>}
+  <motion.section key={viewKey} initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={transition} className={state.view==="discover"?"flex flex-1 flex-col items-center justify-center pb-12 pt-12 text-center":"flex flex-1 flex-col justify-center py-12 sm:py-16"}>
+   {state.view==="discover"&&<div className="w-full max-w-[650px]">
+    <h1 ref={heading} tabIndex={-1} className="text-[clamp(2.25rem,6vw,4.5rem)] font-normal leading-[1.1] tracking-[-0.04em] outline-none">What would you like<br className="hidden sm:block"/> to see<span style={{color:accent}}>?</span></h1>
+    <div className="mx-auto mt-9 flex max-w-lg flex-wrap justify-center gap-3 sm:mt-11" aria-label="Suggested interests">
+     {choices.map(([id,text])=><button type="button" key={id} onClick={()=>explore(id)} className="rounded-full border border-[#d9ceca] bg-transparent px-5 py-2.5 text-sm font-medium text-[#403a38] transition-colors hover:border-[#bd748d] hover:bg-[#f4e4e8] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#9e365b]">{text}</button>)}
     </div>
-    {why&&<p className="mb-5 max-w-2xl border-l border-[#a63820] pl-3 text-sm leading-relaxed text-[#55554f]">{plan.reason} {decision?.reason} This prototype uses deterministic intent matching, not a live AI model.</p>}
-    {index?<div>{projects.map((item,i)=><button type="button" key={item.id} onClick={()=>select(item.id)} className="group grid w-full grid-cols-[32px_minmax(0,1fr)_auto] items-baseline gap-3 border-b border-[#d0cfc8] py-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a63820]"><span className={label}>{String(i+1).padStart(2,"0")}</span><span><span className="block text-xl font-bold tracking-tight group-hover:text-[#a63820]">{item.title}</span><span className="mt-1 block text-xs text-[#55554f]">{item.kind}</span></span><span className="text-[#a63820]" aria-hidden="true">↗</span></button>)}</div>:
-    <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,0.4fr)] md:gap-12">
-     <div className="min-w-0">
-      <AnimatePresence mode="wait" initial={false}>
-       <motion.article key={p.id} initial={reduced?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={reduced?{opacity:1}:{opacity:0,y:-5}} transition={transition}>
-        {image&&<div className="relative mb-5 aspect-[16/9] overflow-hidden bg-[#e5e4df]"><Image src={image} alt={image===p.fallback?"Student football-shirt design from the Wychwood School hackathon":p.title+" project screenshot"} fill sizes="(max-width: 768px) 100vw, 700px" className="object-contain"/></div>}
-        {p.video&&<video src={p.video} controls preload="metadata" playsInline className="mb-5 aspect-video w-full bg-black" aria-label="Creative technology showreel"/>}
-        <p className={label}>{p.kind}</p>
-        <h2 ref={heading} tabIndex={-1} className="mt-2 text-[clamp(2.25rem,4.6vw,4rem)] font-black leading-[0.98] tracking-[-0.055em] outline-none">{p.title}</h2>
-        <p className="mt-4 max-w-xl text-lg leading-relaxed text-[#55554f]">{intro(p)}</p>
-        <p className="mt-4 max-w-xl text-sm font-semibold leading-relaxed">{p.evidence}</p>
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <button type="button" onClick={()=>setDetail(v=>!v)} aria-expanded={detail} className="border-b border-[#a63820] pb-1 text-sm font-semibold text-[#a63820] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a63820]">{detail?"Less detail −":"Project details +"}</button>
-          {p.href&&<a href={p.href} target={p.href.startsWith("http")?"_blank":undefined} rel="noopener noreferrer" className={action}>Visit project ↗</a>}
-          <button type="button" onClick={()=>setConnections(v=>!v)} aria-expanded={connections} className={action}>{connections?"Hide connections":"Related ideas"}</button>
-        </div>
-        {detail&&<motion.div initial={reduced?false:{opacity:0}} animate={{opacity:1}} transition={transition} className="mt-6 space-y-5 border-t border-[#d0cfc8] pt-5"><div><p className={label}>Objective</p><p className="mt-2 text-sm leading-relaxed">{p.overview}</p></div><div><p className={label}>Creative process</p><p className="mt-2 text-sm leading-relaxed">{p.process}</p></div><div><p className={label}>Technology and design decisions</p><p className="mt-2 text-sm leading-relaxed">{p.tech}</p></div></motion.div>}
-        {connections&&<motion.div initial={reduced?false:{opacity:0}} animate={{opacity:1}} transition={transition} className="mt-6 border-t border-[#d0cfc8] pt-5"><p className={label}>Connections from {p.title}</p>{related(p.id).map(edge=><button type="button" onClick={()=>select(edge.id)} key={edge.id} className="group mt-3 block w-full border-l border-[#a63820] pl-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a63820]"><span className="block text-[11px] font-semibold text-[#a63820]">{edge.label}</span><span className="mt-1 block font-semibold group-hover:underline">{getProject(edge.id)?.title} ↗</span><span className="mt-1 block text-xs leading-relaxed text-[#55554f]">{edge.reason}</span></button>)}</motion.div>}
-       </motion.article>
-      </AnimatePresence>
+    <div className="mt-8 flex flex-wrap items-center justify-center gap-6"><button type="button" onClick={()=>explore("all")} className={pink}>Explore everything →</button><button type="button" onClick={()=>setCustom(v=>!v)} aria-expanded={custom} className={small}>{custom?"Close":"Something else?"}</button></div>
+    {custom&&<motion.form onSubmit={submit} initial={reduced?false:{opacity:0}} animate={{opacity:1}} className="mx-auto mt-5 flex max-w-md items-center gap-3 border-b border-[#bc969f]"><label htmlFor="portfolio-query" className="sr-only">Describe what you would like to see</label><input ref={input} id="portfolio-query" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Tell me what interests you…" maxLength={240} className="min-w-0 flex-1 bg-transparent py-3 text-base text-[#302b29] outline-none placeholder:text-[#827572]"/><button type="submit" disabled={!query.trim()} aria-label="Explore" className={pink+" px-2 py-3 text-xl disabled:opacity-40"}>→</button></motion.form>}
+   </div>}
+   {state.view==="project"&&<div className="mx-auto w-full max-w-[850px]">
+    {state.plan.reason.startsWith("No clear subject match")&&<p className="mb-6 text-sm text-[#655e5c]">I couldn&apos;t find an exact match. Here&apos;s a starting point.</p>}
+    <div className={image||project.video?"grid items-center gap-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] sm:gap-12":"mx-auto max-w-[660px]"}>
+     {(image||project.video)&&<div className="min-w-0">{image?<div className="relative aspect-[16/11] overflow-hidden rounded-sm bg-[#eee7e1]"><Image src={image} alt={image===project.fallback?"Student football-shirt design from the Wychwood School hackathon":project.title+" project screenshot"} fill sizes="(max-width: 640px) 90vw, 420px" className="object-contain"/></div>:<video src={project.video} controls preload="metadata" playsInline className="aspect-video w-full bg-black" aria-label="Creative technology showreel"/>}</div>}
+     <div className="min-w-0"><p className="text-xs font-medium tracking-wide text-[#827572]">{project.kind}</p><h1 ref={heading} tabIndex={-1} className="mt-3 text-[clamp(2.35rem,5.8vw,4.5rem)] font-normal leading-[1.08] tracking-[-0.04em] outline-none">{project.title}<span style={{color:accent}}>.</span></h1><p className="mt-5 max-w-xl text-[17px] leading-[1.65] text-[#514846]">{intro(project)}</p>
+      <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3" role="group" aria-label="Explore project details">{details.map(d=><button type="button" key={d.id} aria-expanded={state.detail===d.id} onClick={()=>{setState(s=>({...s,detail:s.detail===d.id?"overview":d.id}));setMore(false);}} className={state.detail===d.id?pink:small}>{d.label} {state.detail===d.id?"−":"+"}</button>)}{project.href&&<a href={project.href} target={project.href.startsWith("http")?"_blank":undefined} rel="noopener noreferrer" className={pink}>Visit project ↗</a>}</div>
+      {state.detail!=="overview"&&<motion.div key={state.detail} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} transition={transition} className="mt-4 border-l border-[#cb8da3] pl-4"><p className="text-base leading-relaxed text-[#514846]">{detailText}</p></motion.div>}
      </div>
-     <aside aria-label="Other projects" className="border-t border-[#d0cfc8] pt-5 md:border-l md:border-t-0 md:pl-6 md:pt-0">
-       <p className={label}>Explore next</p>
-       <motion.div layout={!reduced} className="mt-2">{others.slice(0,4).map(item=><motion.div layout={!reduced} transition={transition} key={item.id}><button type="button" onClick={()=>select(item.id)} className="group flex w-full items-start justify-between gap-2 border-b border-[#d0cfc8] py-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a63820]"><span><span className="block text-base font-bold leading-tight tracking-tight group-hover:text-[#a63820]">{item.title}</span><span className="mt-1 block text-[11px] leading-relaxed text-[#55554f]">{item.kind}</span></span><span className="text-[#a63820]" aria-hidden="true">↗</span></button></motion.div>)}</motion.div>
-       <button type="button" onClick={()=>setIndex(true)} className="mt-5 text-xs font-semibold underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a63820]">View all {projects.length} projects →</button>
-     </aside>
-    </div>}
-   </section>
-   <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#d0cfc8] py-5 text-xs text-[#686862]"><span>© 2026 Brendan Donnelly</span><span>Intent-led interface experiment · deterministic prototype</span></footer>
+    </div>
+    <div className="mx-auto mt-12 max-w-[660px] border-t border-[#e1d6d0] pt-6 sm:mt-16">
+     {next&&<div><p className="text-xs text-[#827572]">You might also like</p><button type="button" onClick={()=>open(next.id)} className="mt-2 flex w-full items-center justify-between gap-4 text-left text-xl font-medium tracking-tight transition-colors hover:text-[#9e365b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9e365b]"><span>{next.title}</span><span style={{color:accent}} aria-hidden="true">→</span></button><p className="mt-1 text-xs leading-relaxed text-[#827572]">{recommended?.reason}</p></div>}
+     <div className="mt-6 flex flex-wrap gap-6">{state.plan.ranked.some(d=>d.id!==state.id&&d.id!==next?.id)&&<button type="button" onClick={()=>setMore(v=>!v)} aria-expanded={more} className={small}>{more?"Show less":"More suggestions"}</button>}<button type="button" onClick={()=>navigate({...state,view:"index"})} className={small}>All work</button><button type="button" onClick={()=>navigate({...state,view:"about"})} className={small}>About me</button></div>
+     {more&&<motion.div initial={reduced?false:{opacity:0}} animate={{opacity:1}} className="mt-4 flex flex-col items-start gap-3">{state.plan.ranked.filter(d=>d.id!==state.id&&d.id!==next?.id&&!state.visited.includes(d.id)).slice(0,3).map(d=><button type="button" key={d.id} onClick={()=>open(d.id)} className={pink}>{getProject(d.id)?.title} →</button>)}{!state.plan.ranked.some(d=>d.id!==state.id&&d.id!==next?.id&&!state.visited.includes(d.id))&&<p className="text-sm text-[#655e5c]">You&apos;ve explored these suggestions. View all work to revisit a project.</p>}</motion.div>}
+    </div>
+   </div>}
+   {state.view==="index"&&<div className="mx-auto w-full max-w-[660px]"><h1 ref={heading} tabIndex={-1} className="text-[clamp(2.4rem,6vw,4.2rem)] font-normal tracking-[-0.04em] outline-none">Selected work<span style={{color:accent}}>.</span></h1><div className="mt-8">{projects.map(p=><button type="button" key={p.id} onClick={()=>open(p.id)} className="group flex w-full items-baseline justify-between gap-4 border-b border-[#e1d6d0] py-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e365b]"><span><span className="block text-xl font-medium tracking-tight group-hover:text-[#9e365b]">{p.title}</span><span className="mt-1 block text-xs text-[#827572]">{p.kind}</span></span><span style={{color:accent}} aria-hidden="true">→</span></button>)}</div><button type="button" onClick={()=>navigate({...state,view:"about"})} className={small+" mt-7"}>About me →</button></div>}
+   {state.view==="about"&&<div className="mx-auto max-w-[660px]"><h1 ref={heading} tabIndex={-1} className="text-[clamp(2.4rem,6vw,4.2rem)] font-normal tracking-[-0.04em] outline-none">Brendan Donnelly<span style={{color:accent}}>.</span></h1><p className="mt-6 text-lg leading-relaxed text-[#514846]">Creative practitioner and founder with international experience across brand innovation, film, interactive design and emerging technology.</p><p className="mt-4 text-base leading-relaxed text-[#514846]">MSc, University of Oxford · MA, Graphic Design · BA, Fine Art. Published in MIT Press&apos;s Design Issues and contributed expert commentary to WIRED.</p><a href="mailto:brendan@designxdm.com" className={pink+" mt-6 inline-block"}>Get in touch ↗</a><details className="mt-10 text-sm text-[#655e5c]"><summary className="cursor-pointer">About this interface</summary><p className="mt-3 leading-relaxed">An experiment in warm minimalism, modular composition and invisible intelligence. This prototype uses local intent matching and curated project relationships to recommend work. No live AI model or visitor tracking is used by this feature.</p></details></div>}
+  </motion.section>
+  </>}
  </div>;
 }

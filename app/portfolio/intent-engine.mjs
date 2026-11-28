@@ -539,3 +539,15 @@ export function planIntent(focus="all",query=""){
 }
 export function related(id){return connections.filter(e=>e[0]===id||e[1]===id).map(e=>({id:e[0]===id?e[1]:e[0],label:e[2],reason:e[3]}));}
 export function contextText(p,focus,depth){if(depth==="detail")return p.tech;if(depth==="project")return p.process;if(focus==="education")return p.evidence;if(focus==="technology"||focus==="ai")return p.tech;if(focus==="design")return p.process;return p.overview;}
+
+// Recommendations use only curated evidence, the selected intent, and in-session exploration.
+// No profile, telemetry, external model, or invented claims.
+export function recommendNext(plan, current, visited=[], interest="overview"){
+ const edges=related(current);
+ const moduleTags=interest==="technology"?["technology","ai"]:interest==="results"?["education","design"]:interest==="role"?["design","technology"]:[];
+ const candidates=plan.ranked.filter(d=>d.id!==current&&!visited.includes(d.id)).map((d,i)=>{
+   const edge=edges.find(e=>e.id===d.id), p=getProject(d.id);
+   return {id:d.id,score:(plan.ranked.length-i)*2+(edge?40:0)+moduleTags.filter(t=>p.tags.includes(t)).length*9,reason:edge?edge.label:d.reason};
+ }).sort((a,b)=>b.score-a.score);
+ return candidates[0]||null;
+}
