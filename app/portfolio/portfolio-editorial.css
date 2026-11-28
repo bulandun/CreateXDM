@@ -51,3 +51,15 @@
 .pe-root .pe-primary{border-radius:0}
 .pe-root .pe-tab-active{border-bottom-width:3px}
 @media(max-width:640px){.pe-root .pe-fragment-title{font-size:20px}.pe-root .pe-metric{font-size:38px}.pe-root .pe-intelligence{border:1px solid #dfe5da;box-shadow:0 8px 40px #14171415}}
+
+/* Quiet canvas: information appears on demand rather than competing with the work. */
+.pe-root.pe-curated .pe-prompt-input{font-size:clamp(16px,1.4vw,20px);padding:4px 0}
+.pe-root.pe-curated .pe-prompt{min-height:40px;padding:2px 0 4px}
+.pe-root.pe-curated .pe-submit{width:36px;height:36px}
+.pe-root .pe-fragment{justify-content:center;gap:6px;padding:clamp(12px,1.4vw,20px)}
+.pe-root .pe-fragment-title{font-size:clamp(16px,1.7vw,25px);line-height:1.12}
+.pe-root .pe-metric{font-size:clamp(28px,3vw,52px);line-height:1.05}
+.pe-root .pe-metric-label{font-size:clamp(12px,1.05vw,16px)}
+.pe-root .pe-fragment>.pe-fragment-arrow{position:absolute;right:12px;bottom:10px;font-size:14px;opacity:.65}
+.pe-root .pe-exploration{font-size:10px;letter-spacing:.13em}
+@media(max-width:640px){.pe-root .pe-metric{font-size:30px}.pe-root .pe-fragment-title{font-size:18px}}

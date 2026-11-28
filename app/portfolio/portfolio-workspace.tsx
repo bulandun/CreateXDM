@@ -47,7 +47,7 @@ function TileContent({tile,p}:{tile:Tile;p:Project}){
  return <div className={"pe-fragment "+(tile.kind==="evidence"?"pe-proof":"pe-note")}>
   <span className="pe-kicker">{p.title}</span>
   {metric?<><span className="pe-metric">{metric[1]}</span><span className="pe-metric-label">{metric[2]}</span></>:<span className="pe-fragment-title">{label}</span>}
-  <span className="pe-fragment-foot"><span aria-hidden="true">—</span>{tile.kind==="evidence"?"Evidence":"Insight"} <span className="pe-fragment-arrow" aria-hidden="true">↗</span></span>
+  <span className="pe-fragment-arrow" aria-hidden="true">↗</span>
  </div>;
 }
 const defaultIds=["designxdm","unblank","eldernight","showreel","lynk","colab","field","geely","reports","research"];
@@ -96,7 +96,12 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  add(proofs.find(t=>t.fact===leadFact));add(media[0]);add(proofs.find(t=>t.project!==media[0]?.project&&!used.has(t.id)));add(media[1]);
  for(const id of ids)add(proofs.find(t=>t.project===id&&!used.has(t.id)));
  for(const t of [...media,...proofs])add(t);
- const all=compact.slice(0,moreEvidence?15:fit.width>=850?8:fit.width>=480?6:4);
+ const visualSelection=Array.from(new Map([...media,...groups.flatMap(g=>g.filter(t=>t.kind==="image"||t.kind==="video"))].map(t=>[t.id,t])).values());
+ const minimal:Tile[]=[];const seen=new Set<string>();
+ const append=(t:Tile|undefined)=>{if(t&&!seen.has(t.id)){minimal.push(t);seen.add(t.id);}};
+ append(visualSelection[0]);append(proofs.find(t=>t.fact===leadFact)||proofs[0]);append(visualSelection[1]);append(visualSelection[2]);
+ for(const t of compact)append(t);
+ const all=moreEvidence?compact.slice(0,15):minimal.slice(0,fit.width>=850?5:fit.width>=480?4:3);
  const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
  const candidates=pair.length===2?candidatesFor(pair):[];
  const connection=candidates.find(c=>c.key===pairKey)||candidates[0];
@@ -153,11 +158,11 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function toggleSave(id:string){setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);}
  const columns=fit.width<480?2:fit.width<850?3:4;
  const canvasScale=zoom/100;
- const spanFor=(t:Tile,i:number)=>columns>2&&((i===0&&(t.kind==="image"||t.kind==="video"))||t.label.length>36||t.id===heroProof)?2:1;
+ const spanFor=(t:Tile,i:number)=>columns>2&&((i===0&&(t.kind==="image"||t.kind==="video"))||(moreEvidence&&t.label.length>36))?2:1;
  let rows=1,occupied=0;
  all.forEach((t,i)=>{const span=spanFor(t,i);if(occupied+span>columns){rows++;occupied=0;}occupied+=span;});
- const tileHeight=fit.height>100&&zoom===100&&!moreEvidence?Math.max(165,Math.floor((fit.height-20-(rows-1)*14)/rows)):180;
- return <div className="pe-root flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#ffffff] text-[#171b16]" style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
+ const tileHeight=fit.height>100&&zoom===100&&!moreEvidence?Math.max(120,Math.floor((fit.height-20-(rows-1)*14)/rows)):180;
+ return <div className={"pe-root "+(brief?"pe-curated ":"")+"flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#ffffff] text-[#171b16]"} style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
  <div className="flex min-h-0 flex-1 flex-col">
  <motion.header layout={!reduced} className={brief?"shrink-0 px-5 pt-4 pb-2 sm:px-8 lg:px-12":"flex flex-1 flex-col items-center justify-center px-6 py-8"}>
   <div className={brief?"flex w-full items-center justify-between gap-3":"w-full max-w-[680px]"}>
@@ -167,7 +172,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   <motion.form layout={!reduced} onSubmit={submit} className={brief?"mt-4 mx-auto w-full max-w-[1450px]":"mt-8 w-full max-w-[590px]"}>
    <label htmlFor="portfolio-intention" className={brief?"sr-only":"mb-2 block text-center text-sm text-[#666d63]"}>What are you looking for?</label>
    <div className="pe-prompt flex items-center gap-3">
-    <textarea ref={input} id="portfolio-intention" value={draft} onChange={e=>setDraft(e.target.value)} rows={draft.length>300?3:1} maxLength={9000} placeholder={brief?"Explore a topic, question, or direction…":"What are you looking for?"} className="pe-prompt-input max-h-[18dvh] min-w-0 flex-1 resize-none bg-transparent leading-relaxed text-[#171b16] outline-none" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void compose(draft,!!brief);}}}/>
+    <textarea ref={input} id="portfolio-intention" value={draft} onChange={e=>setDraft(e.target.value)} rows={draft.length>300?3:1} maxLength={9000} placeholder={brief?"Explore further…":"What are you looking for?"} className="pe-prompt-input max-h-[18dvh] min-w-0 flex-1 resize-none bg-transparent leading-relaxed text-[#171b16] outline-none" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void compose(draft,!!brief);}}}/>
     <button type="submit" disabled={!draft.trim()} aria-label="Explore your intention" className="pe-submit flex shrink-0 items-center justify-center rounded-full text-xl text-[#171b16] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]">→</button>
    </div>
    <p className="mt-2 text-[10px] leading-tight text-[#697064]">Your submitted request may be sent to Gemini. Please omit confidential details.</p>
@@ -175,9 +180,9 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  </motion.header>
  {brief&&<motion.div initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.35}} className="relative flex min-h-0 flex-1 gap-4 px-5 pb-4 pt-3 sm:px-8 lg:gap-7 lg:px-12">
  <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
-  <div className="shrink-0 pb-4 pt-1 sm:pb-5">
+  <div className="shrink-0 pb-3 pt-1">
    <p className="pe-exploration truncate text-[10px] uppercase tracking-[.18em]" title={brief}>Exploring: {brief.split("\nRefinement: ").slice(-1)[0]}</p>
-   <h2 className="pe-display mt-3 text-[clamp(1.8rem,3.6vw,3.8rem)] font-medium leading-[1.02] tracking-[-.055em]">{(narrative?.title||"Explore my creative practice").replace(/[.!?]$/,"")}<span style={{color:accent}}>.</span></h2>
+   
   </div>
   <div ref={attachCanvas} className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-sm" aria-label="Adaptive visual portfolio canvas">
    <motion.div ref={board} layout={!reduced} className="pe-grid relative mx-auto grid min-h-full content-start items-stretch gap-3 pb-3 pt-1 sm:gap-3.5" style={{gridTemplateColumns:"repeat("+columns+", minmax(0,1fr))",width:canvasScale*100+"%",minWidth:columns*78+"px"}}>
@@ -186,7 +191,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
    </motion.div>
    {(busy||pairBusy)&&<div role="status" className="pointer-events-none sticky bottom-2 mx-auto flex w-fit items-center gap-2 rounded-full border border-[#d9e7c7] bg-[#ffffff] px-3 py-2 text-xs text-[#416000]">{[0,1,2].map(i=><motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-[#94c923]" animate={reduced?{opacity:1}:{opacity:[.3,1,.3],y:[0,-3,0]}} transition={{duration:.7,repeat:reduced?0:Infinity,delay:i*.1}}/>)}<span>{pairBusy?"Finding a documented connection…":"Recomposing your exhibition…"}</span></div>}
   </div>
-  <div className="flex shrink-0 items-center justify-between gap-2 px-2 pb-2 text-xs text-[#666d63]">{compareMode?<span className="text-[#416000]">Select a second project to connect it. <button onClick={()=>setCompareMode(false)} className={soft}>Cancel</button></span>:pair.length===2?<span className="text-[#416000]">Exploring a connection. <button onClick={()=>{clearPair();setTab("board");}} className={soft}>Clear</button></span>:focus?<span>Focused on {getProject(focus)?.title}. <button onClick={()=>setFocus(null)} className={soft}>Show wider work</button></span>:<span>Explore a fragment to reveal its context.</span>}{trail.length>0&&<button onClick={()=>{setPanel(true);setDossier(true);setAbout(false);}} className={soft}>Exploration trail · {trail.length}</button>}</div>
+  <div className="flex shrink-0 items-center justify-between gap-2 px-2 pb-2 text-xs text-[#666d63]">{compareMode?<span className="text-[#416000]">Select a second project to connect it. <button onClick={()=>setCompareMode(false)} className={soft}>Cancel</button></span>:pair.length===2?<span className="text-[#416000]">Exploring a connection. <button onClick={()=>{clearPair();setTab("board");}} className={soft}>Clear</button></span>:focus?<span>Focused on {getProject(focus)?.title}. <button onClick={()=>setFocus(null)} className={soft}>Show wider work</button></span>:<span/>}{trail.length>0&&<button onClick={()=>{setPanel(true);setDossier(true);setAbout(false);}} className={soft}>Exploration trail · {trail.length}</button>}</div>
   <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#e1e6dc] pt-2 text-[10px] text-[#666d63]"><button onClick={()=>setMoreEvidence(v=>!v)} className={soft}>{moreEvidence?"Less on canvas":"More evidence"} {moreEvidence?"−":"+"}</button><button className={soft} onClick={()=>{setDossier(v=>!v);setPanel(true);setAbout(false);}}>Dossier · {saved.length}</button><button className={soft} onClick={()=>setPanel(v=>!v)}>{panel?"Hide":"Show"} intelligence</button><div className="flex items-center gap-2"><button aria-label="Zoom out" onClick={()=>setZoom(v=>Math.max(70,v-10))} className={soft}>−</button><span>{zoom}%</span><button aria-label="Zoom in" onClick={()=>setZoom(v=>Math.min(160,v+10))} className={soft}>+</button></div></div>
  </section>
  <AnimatePresence>{panel&&<motion.aside initial={reduced?false:{opacity:0,x:10}} animate={{opacity:1,x:0}} exit={{opacity:0}} transition={{duration:reduced?0:.22}} className="pe-intelligence absolute inset-y-2 right-2 z-20 flex w-[min(90vw,340px)] flex-col overflow-hidden border-l border-[#dfe5da] bg-[#ffffff] sm:static sm:z-auto sm:w-[300px] sm:shrink-0 lg:w-[clamp(335px,29vw,480px)]">
