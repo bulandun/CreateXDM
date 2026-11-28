@@ -100,9 +100,17 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const visualSelection=Array.from(new Map([...media,...groups.flatMap(g=>g.filter(t=>t.kind==="image"||t.kind==="video"))].map(t=>[t.id,t])).values());
  const minimal:Tile[]=[];const seen=new Set<string>();
  const append=(t:Tile|undefined)=>{if(t&&!seen.has(t.id)){minimal.push(t);seen.add(t.id);}};
- append(visualSelection[0]);append(proofs.find(t=>t.fact===leadFact)||proofs[0]);append(visualSelection[1]);append(visualSelection[2]);
- for(const t of compact)append(t);
- const all=moreEvidence?compact.slice(0,15):minimal.slice(0,fit.width>=850?5:fit.width>=480?4:3);
+ const currentQuery=brief.split("\nRefinement: ").slice(-1)[0]||"";
+ const ecosystemIntent=/\b(innovation|innovative|startup|entrepreneurship|incubator|venture|support|oui)\b/i.test(currentQuery);
+ const ecosystemProof=ecosystemIntent&&ids.includes("designxdm")?tilesFor(getProject("designxdm")!,availableImages).find(t=>t.fact==="designxdm.oui"):undefined;
+ const lead=proofs.find(t=>t.fact===leadFact)||proofs[0];
+ append(visualSelection[0]);append(lead);append(ecosystemProof);
+ // First cover distinct projects. Repeated achievements remain available in the detail panel.
+ const represented=new Set(minimal.map(t=>t.project));
+ for(const id of ids){if(represented.has(id))continue;const candidate=visualSelection.find(t=>t.project===id)||proofs.find(t=>t.project===id);append(candidate);if(candidate)represented.add(id);}
+ for(const t of [...visualSelection,...compact])append(t);
+ const expandedTiles=Array.from(new Map([...minimal,...compact,...groups.flatMap(g=>g)].map(t=>[t.id,t])).values());
+ const all=moreEvidence?expandedTiles.slice(0,24):minimal.slice(0,fit.width>=850?6:fit.width>=480?5:4);
  const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
  const candidates=pair.length===2?candidatesFor(pair):[];
  const connection=candidates.find(c=>c.key===pairKey)||candidates[0];

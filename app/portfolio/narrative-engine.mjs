@@ -2,6 +2,9 @@ import {projects,planIntent,getProject} from "./intent-engine.mjs";
 export const fields=["overview","process","evidence","tech"];
 export const formats=["editorial","visual","evidence"];
 const additional=[
+["designxdm","oui","Oxford University Innovation","DesignXDM is supported by Oxford University Innovation through its incubator programme, supporting the development of a creative technology venture."],
+["designxdm","nvidia","NVIDIA Inception","DesignXDM received NVIDIA Inception programme support for its creative AI venture."],
+["designxdm","google","Google for Startups","DesignXDM received Google for Startups programme support for its creative technology development."],
  [
   "designxdm",
   "adoption",
@@ -229,7 +232,8 @@ export function localNarrative(query,context="",visited=[]){
   const p=getProject(id);
   const relevant=rank.records.filter(r=>r.project===id&&r.score>0).map(r=>r.id);
   const explicit=projectFacts(id).filter(f=>f.label).map(f=>f.id);
-  const refs=Array.from(new Set([...relevant,...explicit,id+".evidence",id+".overview",id+".process"])).slice(0,5);
+  const ecosystem=/\b(innovation|innovative|startup|entrepreneurship|incubator|venture|support)\b/i.test(q)&&id==="designxdm"?["designxdm.oui","designxdm.support"]:[];
+  const refs=Array.from(new Set([...ecosystem,...relevant,...explicit,id+".evidence",id+".overview",id+".process"])).slice(0,6);
   return {heading:p.headline,connection:"",format:refs.some(ref=>getFact(ref)?.label)?"evidence":p.asset||p.video?"visual":"editorial",facts:refs};
  });
  const lead=chapters.flatMap(c=>c.facts).find(id=>getFact(id)?.label)||chapters[0]?.facts[0]||"";
