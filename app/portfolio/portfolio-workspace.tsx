@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState,type FormEvent} from "react";
+import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import Image from "next/image";
 import {motion,AnimatePresence,useReducedMotion} from "framer-motion";
 import {projects,getProject,related,planIntent,type Project} from "./intent-engine.mjs";
@@ -8,11 +8,31 @@ import ProjectMedia,{hasVisual} from "./project-media";
 import {candidatesFor,suggestConcepts} from "./canvas-engine.mjs";
 type Tile={id:string;project:string;src?:string;video?:string;label:string;kind:"image"|"video"|"text"|"evidence"};
 type Controls={meaning:number;depth:number;structure:number;discipline:number};
-const initialControls:Controls={meaning:3,depth:2,structure:2,discipline:3};
+const initialControls:Controls={meaning:3,depth:2,structure:2,discipline:4};
 const accent="#9e365b";
 const soft="text-xs text-[#716660] hover:text-[#9e365b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e365b]";
 const action="text-sm font-medium text-[#9e365b] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9e365b]";
-const examples=["Creative leadership and AI","Commercial storytelling","Education and innovation"];
+const examples=["How do you combine creativity and AI?","Show me your international brand experience","What have you built yourself?"];
+// Suggested questions are grounded in the existing portfolio, not personal profiles.
+const inquiry:Record<string,string>={
+ designxdm:"How do you use AI to support original creative thinking?",
+ unblank:"How have you used creative technology in education?",
+ eldernight:"What have you built through experimental creative coding?",
+ lynk:"What is your experience leading international creative work?",
+ colab:"How have you turned creative ideas into real products?",
+ geely:"How have you told complex stories through film?",
+ reports:"How have you made technical and business information engaging?",
+ field:"How does cultural research influence your creative work?",
+ showreel:"Show me your generative AI production workflow.",
+ research:"How are you exploring the future of AI interfaces?"
+};
+function suggestedQuestions(value:string){
+ const q=value.trim();
+ if(!q)return examples;
+ const plan=planIntent("all",q);
+ if(plan.reason.startsWith("No clear subject match"))return examples;
+ return plan.ranked.slice(0,3).map(d=>inquiry[d.id]).filter(Boolean);
+}
 const elder="https://res.cloudinary.com/gz176tbz/image/upload/f_auto,q_auto,w_700/";
 const gallery:Record<string,Tile[]>={
  designxdm:[{id:"dx1",project:"designxdm",src:"https://www.designxdm.com/images/aboutPage/grid.png",label:"Visual research",kind:"image"},{id:"dx2",project:"designxdm",src:"https://www.designxdm.com/images/aboutPage/abstract.png",label:"Visual reference",kind:"image"}],
@@ -41,11 +61,14 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const [lines,setLines]=useState<{id:string;x1:number;y1:number;x2:number;y2:number}[]>([]);
  const [fit,setFit]=useState({width:0,height:0});
  const canvas=useRef<HTMLDivElement>(null),board=useRef<HTMLDivElement>(null);
+ const [canvasNode,setCanvasNode]=useState<HTMLDivElement|null>(null);
+ const attachCanvas=useCallback((node:HTMLDivElement|null)=>{canvas.current=node;setCanvasNode(node);},[]);
  const tileRefs=useRef<Record<string,HTMLButtonElement|null>>({});
  const pairRequest=useRef<AbortController|null>(null),pairSeq=useRef(0);
  const reduced=useReducedMotion(),seq=useRef(0),request=useRef<AbortController|null>(null),input=useRef<HTMLTextAreaElement>(null);
  const [prior,setPrior]=useState<{brief:string;narrative:Narrative|null}[]>([]);
- useEffect(()=>{const t=setTimeout(()=>setWelcome(false),window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:950);return()=>clearTimeout(t);},[]);
+ const [promptIndex,setPromptIndex]=useState(0);
+ useEffect(()=>{const t=setTimeout(()=>setWelcome(false),window.matchMedia("(prefers-reduced-motion: reduce)").matches?0:1450);return()=>clearTimeout(t);},[]);
  useEffect(()=>()=>{seq.current++;request.current?.abort();pairSeq.current++;pairRequest.current?.abort();},[]);
  useEffect(()=>{if(editing)input.current?.focus();},[editing]);
  useEffect(()=>{if(window.innerWidth<640)setPanel(false);},[]);
@@ -68,9 +91,11 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const project=tile?getProject(tile.project):undefined;
  const chosenChapter=project&&narrative?.chapters.find(c=>c.facts.some(id=>getFact(id)?.project===project.id));
  const links=project?related(project.id).filter(r=>getProject(r.id)).slice(0,3):[];
+ const questions=suggestedQuestions(draft);
+ const nextQuestions=Array.from(new Set((project?[...links.map(r=>r.id),project.id]:[...narrativeIds,...suggestConcepts(narrativeIds.slice(0,2))]).map(id=>inquiry[id]).filter(Boolean))).slice(0,2);
  const selectionProject=project?.id||"";
  const signature=all.map(t=>t.id).join("|");
- useEffect(()=>{const el=canvas.current;if(!el)return;const update=()=>setFit({width:el.clientWidth,height:el.clientHeight});update();const observer=new ResizeObserver(update);observer.observe(el);return()=>observer.disconnect();},[welcome]);
+ useEffect(()=>{if(!canvasNode)return;const update=()=>setFit({width:canvasNode.clientWidth,height:canvasNode.clientHeight});update();const observer=new ResizeObserver(update);observer.observe(canvasNode);return()=>observer.disconnect();},[canvasNode]);
  useEffect(()=>{
    const el=board.current;if(!el||!selectionProject||tab!=="selection"||about||dossier){setLines([]);return;}
    const update=()=>{
@@ -100,13 +125,13 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function showRelated(id:string){setRevealed(v=>v.includes(id)?v:[...v,id]);}
 
  function stop(){seq.current++;request.current?.abort();setBusy(false);}
- function reset(){stop();clearPair();setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(true);setExpanded(false);setEditing(false);setControls(initialControls);setPrior([]);setAbout(false);setDossier(false);}
+ function reset(){stop();clearPair();setSaved([]);setPromptIndex(0);setWelcome(false);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(true);setExpanded(false);setEditing(false);setControls(initialControls);setPrior([]);setAbout(false);setDossier(false);}
  function choose(id:string){setSelected(id);setTab("selection");setPanel(true);setAbout(false);setDossier(false);setExpanded(false);}
  function focusProject(id:string){const p=getProject(id);if(!p)return;const first=tilesFor(p,availableImages)[0];if(!ids.includes(id))showRelated(id);clearPair();choose(first.id);setTrail(t=>Array.from(new Set([...t,id])).slice(-5));}
  function undo(){stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft(last.brief);setSelected(null);setTab("board");}
  async function compose(value:string,refine=false){
   const q=value.trim();if(!q)return;const context=refine?brief:"";const combined=context?context+"\nRefinement: "+q:q;stop();clearPair();setFocus(null);setRevealed([]);const ticket=seq.current;const controller=new AbortController();request.current=controller;
-  setPrior(h=>[...h,{brief,narrative}]);setBrief(combined.slice(0,9000));setDraft(q);setNarrative(localNarrative(combined));setSelected(null);setPanel(true);setTab("board");setEditing(false);setBusy(true);setAbout(false);setDossier(false);
+  setPrior(h=>[...h,{brief,narrative}]);setBrief(combined.slice(0,9000));setDraft(q);setNarrative(localNarrative(combined));setSelected(null);setPanel(window.innerWidth>=640);setTab("board");setEditing(false);setBusy(true);setAbout(false);setDossier(false);
   const timeout=setTimeout(()=>controller.abort(),9500);
   try{const r=await fetch("/portfolio/api/narrative",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,context}),signal:controller.signal});if(r.ok){const data=await r.json();if(ticket!==seq.current)return;if(data.source==="gemini"){const valid=validateNarrative(data,combined);if(valid)setNarrative(valid);}}}catch{}finally{clearTimeout(timeout);if(ticket===seq.current)setBusy(false);}
  }
@@ -119,6 +144,25 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  return <div className="flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#f8f4ed] text-[#302b29]" style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
  <AnimatePresence mode="wait" initial={false}>{welcome?
  <motion.div key="welcome" exit={{opacity:0}} className="flex flex-1 items-center justify-center"><motion.button onClick={()=>setWelcome(false)} initial={reduced?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} className="px-5 text-center text-[clamp(2.2rem,5.5vw,4.2rem)] tracking-[-.04em]">Welcome to my portfolio<span style={{color:accent}}>.</span></motion.button></motion.div>:
+ !brief?
+ <motion.div key="intention" initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:reduced?0:.4}} className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-8 sm:px-12">
+  <motion.div layout={!reduced} className="w-full max-w-[680px]">
+   <motion.h1 initial={reduced?false:{opacity:0,y:6}} animate={{opacity:1,y:0}} className="text-center text-[clamp(2.35rem,6vw,4.65rem)] font-normal leading-[1.08] tracking-[-.045em]">What are you looking for<span style={{color:accent}}>?</span></motion.h1>
+   <motion.form onSubmit={submit} initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{delay:reduced?0:.18}} className="mx-auto mt-9 max-w-[590px]">
+    <div className="flex items-end gap-3 border-b border-[#cba3b0] pb-2">
+     <textarea value={draft} onChange={e=>{setDraft(e.target.value);setPromptIndex(0);}} rows={draft.length>300?5:2} maxLength={9000} placeholder="Tell me what interests you, or paste a job description…" aria-label="What would you like to see?" className="min-w-0 flex-1 resize-none bg-transparent py-2 text-[17px] leading-relaxed text-[#302b29] outline-none placeholder:text-[#92837b]" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void compose(draft);}}}/>
+     <motion.button whileTap={reduced?undefined:{scale:.94}} type="submit" disabled={!draft.trim()} aria-label="Explore your intention" className="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#9e365b] text-xl text-white disabled:opacity-30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9e365b]">→</motion.button>
+    </div>
+    <p className="mt-3 text-[10px] text-[#827572]">Your submitted request may be sent to Gemini. Please omit confidential details.</p>
+   </motion.form>
+   <motion.div initial={reduced?false:{opacity:0}} animate={{opacity:1}} transition={{delay:reduced?0:.45,duration:.4}} className="mx-auto mt-9 max-w-[590px]">
+    <p className="text-xs text-[#827572]">{draft.trim()?"A direction you might explore":"Not sure where to start?"}</p>
+    <AnimatePresence mode="wait"><motion.button key={questions[promptIndex%questions.length]} initial={reduced?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0}} type="button" onClick={()=>void compose(questions[promptIndex%questions.length])} className="mt-2 block max-w-full text-left text-[clamp(1.1rem,2.8vw,1.55rem)] leading-snug tracking-tight text-[#9e365b] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9e365b]">{questions[promptIndex%questions.length]} <span aria-hidden="true">↗</span></motion.button></AnimatePresence>
+    <button type="button" className={soft+" mt-3"} onClick={()=>setPromptIndex(i=>i+1)}>Another suggestion ↻</button>
+    <button type="button" className={soft+" ml-5 mt-3"} onClick={()=>void compose("An overview of your creative practice across design, technology and culture")}>Surprise me</button>
+   </motion.div>
+  </motion.div>
+ </motion.div>:
  <motion.div key="workspace" initial={reduced?false:{opacity:0}} animate={{opacity:1}} className="flex min-h-0 flex-1 flex-col">
  <header className="flex h-12 shrink-0 items-center justify-between border-b border-[#e0d4ca] px-4 sm:px-6"><span className="text-sm font-medium tracking-tight">Brendan Donnelly<span style={{color:accent}}>.</span></span><div className="flex items-center gap-4"><span className="hidden text-[10px] uppercase tracking-widest text-[#9e365b] sm:inline">Adaptive portfolio</span><button className={soft} onClick={()=>{setAbout(v=>!v);setPanel(true);setDossier(false);}}>About</button><button className={soft} onClick={reset}>Reset</button></div></header>
  <div className="relative flex min-h-0 flex-1 gap-2 p-2 sm:gap-3 sm:p-3">
@@ -129,10 +173,10 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
    {editing||!brief?<form onSubmit={submit} className="mt-2 flex max-w-[680px] items-end gap-2 rounded-sm border border-[#dfcfc9] bg-[#faf7f2] px-3 py-1"><span className="mb-2 text-[#9e365b]">✦</span><textarea ref={input} value={draft} onChange={e=>setDraft(e.target.value)} rows={draft.length>300?3:1} maxLength={9000} placeholder="What are you looking for? Describe an interest or paste a job description." aria-label="Portfolio intention" className="min-w-0 flex-1 resize-none bg-transparent py-2 text-xs leading-relaxed outline-none sm:text-sm" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();void compose(draft);}}}/><button disabled={!draft.trim()} className={action+" mb-2 disabled:opacity-40"} aria-label="Curate portfolio" type="submit">→</button></form>:<button onClick={()=>{setDraft(brief);setEditing(true);}} className="mt-2 flex max-w-[680px] items-center gap-2 rounded-sm border border-[#dfcfc9] bg-[#faf7f2] px-3 py-2 text-left text-xs text-[#655851]"><span style={{color:accent}}>✦</span><span className="min-w-0 flex-1 truncate">{brief}</span><span style={{color:accent}}>↗</span></button>}
    {!brief&&<div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">{examples.map(t=><button key={t} onClick={()=>void compose(t)} className={soft}>{t}</button>)}</div>}
   </div>
-  <div ref={canvas} className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-sm" aria-label="Adaptive visual portfolio canvas">
+  <div ref={attachCanvas} className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-sm" aria-label="Adaptive visual portfolio canvas">
    <motion.div ref={board} layout={!reduced} className="relative mx-auto grid min-h-full content-center items-start gap-2 px-2 py-3 sm:gap-3 sm:px-4" style={{gridTemplateColumns:"repeat("+columns+", minmax(0,1fr))",width:canvasScale*100+"%",minWidth:columns*78+"px"}}>
     <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden="true">{lines.map(l=><motion.path key={l.id} d={"M "+l.x1+" "+l.y1+" C "+l.x1+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+l.y2} fill="none" stroke="#9e365b" strokeWidth="1.5" strokeDasharray="5 5" initial={reduced?false:{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:.8}} transition={{duration:reduced?0:.5}}/>)}</svg>
-    <AnimatePresence initial={false}>{all.map((t,i)=>{const p=getProject(t.project)!;const active=selected===t.id||pair.includes(t.project);const connected=links.some(r=>r.id===t.project);const featured=i===0&&controls.structure<4&&columns>2;return <motion.button ref={el=>{tileRefs.current[t.id]=el;}} layout={!reduced} key={t.id} initial={reduced?false:{opacity:0,scale:.96}} animate={{opacity:pair.length===2&&!pair.includes(t.project)?0.38:selectionProject&&tab==="selection"&&!active&&!connected&&t.project!==selectionProject?0.54:1,scale:1}} exit={{opacity:0,scale:.96}} transition={{duration:reduced?0:.28}} onClick={e=>selectTile(t,e.shiftKey)} onDoubleClick={()=>enterFocus(t.project)} aria-label={p.title+": "+t.label} aria-pressed={active} className={"group relative min-w-0 overflow-hidden text-left outline-none focus-visible:ring-2 focus-visible:ring-[#9e365b] "+(active?"ring-2 ring-[#9e365b] ring-offset-2 ring-offset-[#f8f4ed]":"")} style={{gridColumn:featured?"span 2":"span 1"}}><div className="relative overflow-hidden bg-[#e9e0d6]" style={{aspectRatio:tileHeight?undefined:featured?"2.15":controls.structure>=4?"1.5":i%3===0?"1.7":"1.38",height:tileHeight||undefined}}><TileContent key={t.id} tile={t} p={p}/>{connected&&!active&&tab==="selection"&&pair.length!==2&&<span className="absolute left-1.5 top-1.5 rounded-full bg-[#faf7f2]/95 px-2 py-1 text-[9px] text-[#9e365b]">✦ Connected</span>}{pair.includes(t.project)&&<span className="absolute left-1.5 top-1.5 rounded-full bg-[#9e365b] px-2 py-1 text-[9px] text-white">{pair.indexOf(t.project)+1}</span>}{t.video&&<span className="absolute inset-0 flex items-center justify-center text-2xl text-white">▶</span>}<span className="absolute bottom-0 left-0 right-0 bg-[#302b29]/70 px-2 py-1.5 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{p.title} · {t.label}</span></div></motion.button>;})}</AnimatePresence>
+    <AnimatePresence initial={false}>{all.map((t,i)=>{const p=getProject(t.project)!;const active=selected===t.id||pair.includes(t.project);const connected=links.some(r=>r.id===t.project);const featured=i===0&&controls.structure<4&&columns>2;return <motion.button ref={el=>{tileRefs.current[t.id]=el;}} layout={!reduced} key={t.id} initial={reduced?false:{opacity:0,scale:.91,y:12}} animate={{y:0,opacity:pair.length===2&&!pair.includes(t.project)?0.38:selectionProject&&tab==="selection"&&!active&&!connected&&t.project!==selectionProject?0.54:1,scale:1}} exit={{opacity:0,scale:.96}} transition={{duration:reduced?0:.36,delay:reduced?0:Math.min(i*.045,.3)}} onClick={e=>selectTile(t,e.shiftKey)} onDoubleClick={()=>enterFocus(t.project)} aria-label={p.title+": "+t.label} aria-pressed={active} className={"group relative min-w-0 overflow-hidden text-left outline-none focus-visible:ring-2 focus-visible:ring-[#9e365b] "+(active?"ring-2 ring-[#9e365b] ring-offset-2 ring-offset-[#f8f4ed]":"")} style={{gridColumn:featured?"span 2":"span 1"}}><div className="relative overflow-hidden bg-[#e9e0d6]" style={{aspectRatio:tileHeight?undefined:featured?"2.15":controls.structure>=4?"1.5":i%3===0?"1.7":"1.38",height:tileHeight||undefined}}><TileContent key={t.id} tile={t} p={p}/>{connected&&!active&&tab==="selection"&&pair.length!==2&&<span className="absolute left-1.5 top-1.5 rounded-full bg-[#faf7f2]/95 px-2 py-1 text-[9px] text-[#9e365b]">✦ Connected</span>}{pair.includes(t.project)&&<span className="absolute left-1.5 top-1.5 rounded-full bg-[#9e365b] px-2 py-1 text-[9px] text-white">{pair.indexOf(t.project)+1}</span>}{t.video&&<span className="absolute inset-0 flex items-center justify-center text-2xl text-white">▶</span>}<span className="absolute bottom-0 left-0 right-0 bg-[#302b29]/70 px-2 py-1.5 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{p.title} · {t.label}</span></div></motion.button>;})}</AnimatePresence>
    </motion.div>
    {(busy||pairBusy)&&<div role="status" className="pointer-events-none sticky bottom-2 mx-auto flex w-fit items-center gap-2 rounded-full border border-[#e4c5d0] bg-[#faf5ef] px-3 py-2 text-xs text-[#9e365b]">{[0,1,2].map(i=><motion.span key={i} className="h-1.5 w-1.5 rounded-full bg-[#b66c89]" animate={reduced?{opacity:1}:{opacity:[.3,1,.3],y:[0,-3,0]}} transition={{duration:.7,repeat:reduced?0:Infinity,delay:i*.1}}/>)}<span>{pairBusy?"Finding a documented connection…":"Recomposing your exhibition…"}</span></div>}
   </div>
@@ -160,9 +204,10 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
     <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">My role</h3><p className="mt-2 text-sm leading-relaxed text-[#514846]">{project.process}</p></div>
     <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">Evidence</h3><p className="mt-2 text-sm leading-relaxed text-[#9e365b]">{project.evidence}</p></div>
     <div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">Connections</h3><div className="mt-2 space-y-3">{links.map(r=><div key={r.id}><button onClick={()=>void connect(project.id,r.id)} className={action}>{getProject(r.id)?.title} ↗</button><p className="mt-1 text-xs leading-relaxed text-[#716660]">{r.reason}</p>{!ids.includes(r.id)&&<button className={soft+" mt-1"} onClick={()=>showRelated(r.id)}>Reveal on canvas +</button>}</div>)}</div></div>
+    {nextQuestions.length>0&&<div className="mt-4 border-t border-[#e0d4ca] pt-3"><p className="text-[10px] uppercase tracking-wider text-[#9e365b]">Explore a little further</p>{nextQuestions.map(q=><button key={q} onClick={()=>void compose(q,true)} className={action+" mt-2 block text-left leading-relaxed"}>{q} ↗</button>)}</div>}
     {project.href&&<a href={project.href} target="_blank" rel="noopener noreferrer" className={action+" mt-4 inline-block"}>Visit project ↗</a>}
    </>:<><p className="text-[10px] uppercase tracking-[.12em] text-[#9e365b]">Whole board intelligence</p><h2 className="mt-2 text-xl leading-tight tracking-tight">{narrative?.title||"A connected creative practice"}.</h2><p className="mt-3 text-sm leading-relaxed text-[#514846]">{narrative?.intro||"Explore the visual fragments. Select any image or achievement to discover its meaning, creative process and connections to the rest of my work."}</p>
-    {brief&&<div className="mt-4 flex gap-2"><button onClick={()=>void compose("Focus on commercial impact and creative leadership",true)} className={soft}>More commercial impact</button><button onClick={()=>void compose("Show the creative process and technical evidence",true)} className={soft}>More depth</button></div>}
+    {nextQuestions.length>0&&<div className="mt-4 border-t border-[#e0d4ca] pt-3"><p className="text-[10px] uppercase tracking-wider text-[#9e365b]">A possible next direction</p>{nextQuestions.map(q=><button key={q} onClick={()=>void compose(q,true)} className={action+" mt-2 block text-left leading-relaxed"}>{q} ↗</button>)}</div>}
     {brief&&<div className="mt-4 rounded-sm border border-[#e4d2d9] bg-[#f3e9eb] p-3"><p className="text-[9px] uppercase tracking-widest text-[#9e365b]">Exploring this intention</p><p className="mt-1 line-clamp-5 text-xs leading-relaxed">{brief}</p></div>}
     {narrative?.chapters.map((c,i)=><div key={i} className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-sm font-medium">{c.heading}</h3>{c.connection&&<p className="mt-2 text-xs leading-relaxed text-[#716660]">{c.connection}</p>}{c.facts.map(id=>{const f=getFact(id);return f?<button key={id} onClick={()=>focusProject(f.project)} className="mt-2 block text-left text-xs leading-relaxed text-[#514846] hover:text-[#9e365b]">{f.text} <span style={{color:accent}}>↗</span></button>:null;})}</div>)}
     {!narrative&&<div className="mt-4 border-t border-[#e0d4ca] pt-3"><h3 className="text-xs font-medium">Explore themes</h3><div className="mt-2 flex flex-wrap gap-2">{["Creative AI","Brand and innovation","Education","Experimental interfaces","Cultural storytelling"].map(t=><button key={t} onClick={()=>void compose(t)} className="rounded-full border border-[#dec4cc] px-2 py-1 text-xs text-[#9e365b]">{t}</button>)}</div></div>}
