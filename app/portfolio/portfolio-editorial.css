@@ -25,3 +25,29 @@
 .pe-root .pe-primary{background:var(--lime);color:var(--ink);font-family:inherit;font-weight:500}
 .pe-root .pe-primary:hover{background:#b6ef31}
 @media(max-width:640px){.pe-root .pe-fragment{padding:12px;gap:7px}.pe-root .pe-fragment-title{font-size:19px}.pe-root .pe-fragment-foot{font-size:8px}.pe-root .pe-prompt{padding-left:16px}}
+
+/* Art direction: type-led exhibition, not a collection of dashboard cards. */
+.pe-root{--lime:#c7fa42;--ink:#141714;--muted:#606660}
+.pe-root .pe-display{font-weight:500;letter-spacing:-.055em}
+.pe-root .pe-exploration{display:flex;align-items:center;gap:9px;color:#46513d;font-weight:600}
+.pe-root .pe-exploration:before{content:"";width:9px;height:9px;background:var(--lime);flex-shrink:0}
+.pe-root .pe-prompt{border-radius:0;border:0;border-bottom:1px solid #b9c5ad;padding:4px 0 5px}
+.pe-root .pe-prompt:focus-within{box-shadow:none;border-bottom:2px solid #93c92c}
+.pe-root .pe-prompt-input{font-size:clamp(17px,1.9vw,25px)}
+.pe-root .pe-submit{border-radius:0;width:46px;height:46px}
+.pe-root .pe-tile{border-radius:0}
+.pe-root .pe-tile>div{border-radius:0}
+.pe-root .pe-fragment{background:#fff;border-radius:0;border-top:1px solid #dce1d8;justify-content:space-between;padding:clamp(13px,1.6vw,24px);gap:8px}
+.pe-root .pe-fragment-title{font-size:clamp(20px,2.2vw,34px);font-weight:500;letter-spacing:-.045em}
+.pe-root .pe-metric{display:block;font-size:clamp(32px,4.3vw,76px);font-weight:500;letter-spacing:-.075em;line-height:.98;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.pe-root .pe-metric-label{display:block;font-size:clamp(13px,1.35vw,21px);font-weight:500;line-height:1.25;letter-spacing:-.025em}
+.pe-root .pe-hero-proof .pe-fragment{background:var(--lime);border-top-color:transparent;color:var(--ink)}
+.pe-root .pe-hero-proof .pe-fragment-foot>span:first-child{background:var(--ink)}
+.pe-root .pe-fragment-foot .pe-fragment-arrow{margin-left:auto;background:none!important;width:auto;height:auto;font-size:15px;line-height:1;color:var(--ink)}
+.pe-root .pe-tile.pe-active .pe-fragment{background:#f2ffd7}
+.pe-root .pe-tile.pe-active.pe-hero-proof .pe-fragment{background:var(--lime)}
+.pe-root .pe-tile.pe-active{box-shadow:0 0 0 2px var(--lime)}
+.pe-root .pe-intelligence{border-radius:0}
+.pe-root .pe-primary{border-radius:0}
+.pe-root .pe-tab-active{border-bottom-width:3px}
+@media(max-width:640px){.pe-root .pe-fragment-title{font-size:20px}.pe-root .pe-metric{font-size:38px}.pe-root .pe-intelligence{border:1px solid #dfe5da;box-shadow:0 8px 40px #14171415}}
