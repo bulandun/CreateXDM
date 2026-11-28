@@ -1,0 +1,25 @@
+/* Portfolio-only editorial system. No change to the host site's styling. */
+.pe-root{background:radial-gradient(ellipse at 15% 0%,#fbf5ef 0,transparent 62%),#f8f2eb;color:#302824}
+.pe-root .pe-display,.pe-root .pe-fragment-title{font-family:Georgia,"Times New Roman",serif;font-weight:400}
+.pe-root .pe-prompt{border:1px solid #d7bfc0;border-radius:999px;padding:7px 9px 7px 22px;background:rgba(255,255,255,.19);min-height:54px}
+.pe-root .pe-prompt:focus-within{border-color:#a45265}
+.pe-root .pe-prompt-input{font-family:Georgia,"Times New Roman",serif;font-size:clamp(16px,1.7vw,22px);padding:9px 0;line-height:1.35}
+.pe-root .pe-prompt-input::placeholder{font-style:italic;color:#8c7b73}
+.pe-root .pe-submit{width:42px;height:42px;background:#af6875;transition:background .2s}
+.pe-root .pe-submit:hover:not(:disabled){background:#8e4056}
+.pe-root .pe-tile{border-radius:7px;border:1px solid transparent;transition:box-shadow .2s,border-color .2s}
+.pe-root .pe-tile:hover{border-color:#c9a6a5}
+.pe-root .pe-tile.pe-active{border-color:#a45265;box-shadow:0 0 0 1px #a45265}
+.pe-root .pe-fragment{box-sizing:border-box;min-height:100%;height:100%;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:clamp(12px,1.7vw,24px);border-radius:6px;overflow-wrap:anywhere}
+.pe-root .pe-proof{background:linear-gradient(125deg,#f4e8df,#efe1dc);color:#4c2f2f}
+.pe-root .pe-note{background:#f1e9df;color:#332c27}
+.pe-root .pe-kicker{font-size:9px;line-height:1.35;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#79605b}
+.pe-root .pe-fragment-title{font-size:clamp(18px,2.05vw,32px);line-height:1.12;letter-spacing:-.035em;overflow-wrap:break-word}
+.pe-root .pe-fragment-foot{display:flex;align-items:center;gap:8px;font-size:8px;line-height:1.3;letter-spacing:.12em;text-transform:uppercase;color:#806a63}
+.pe-root .pe-fragment-foot>span{color:#a45265}
+.pe-root .pe-tab{font-family:Georgia,"Times New Roman",serif;font-size:15px;color:#82736c;border-bottom:1px solid transparent}
+.pe-root .pe-tab-active{color:#a45265;border-bottom-color:#a45265}
+.pe-root .pe-description{font-family:Georgia,"Times New Roman",serif;font-size:17px;font-style:italic;line-height:1.55;color:#65524d}
+.pe-root .pe-primary{background:linear-gradient(105deg,#bd8b87,#a45265);color:#fffaf5;font-family:Georgia,"Times New Roman",serif}
+.pe-root .pe-primary:hover{background:#92465a}
+@media(max-width:640px){.pe-root .pe-fragment{padding:12px;gap:7px}.pe-root .pe-fragment-title{font-size:19px}.pe-root .pe-fragment-foot{font-size:7px}.pe-root .pe-prompt{padding-left:16px}}
