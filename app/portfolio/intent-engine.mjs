@@ -84,6 +84,7 @@ export const projects=[
   },
   {"id":"flightfee","title":"Flight Fee Dodger","kind":"Independent gaming · Web experience","headline":"Play with an everyday frustration.","overview":"An independent web game, Flight Fee Dodger.","process":"An example of independent interactive creative work.","evidence":"Featured on Popbitch, according to the creator.","tech":"Browser-based interactive experience.","href":"https://www.flightfeedodger.com","tags":["experiment","technology","design"],"terms":["flight fee dodger","flightfeedodger","game","games","gaming","popbitch","browser game"]},
   {"id":"micro04","title":"04 Micro Mobility","kind":"Brand collaboration · Sustainable mobility","headline":"Mobility beyond the car.","overview":"An innovative sustainable mobility brand collaboration at Lynk & Co, exploring micromobility through bicycles and electric scooters.","process":"The project brought brand collaboration and product innovation together around alternative forms of everyday mobility.","evidence":"Original project imagery showing branded bicycles, an electric scooter and mobility lifestyle communication.","tech":"Micromobility, sustainable transport, product branding and collaboration.","href":"https://www.lynkco.com/en","tags":["design","technology","innovation"],"terms":["04 micro mobility","04","micromobility","micro mobility","sustainable mobility","bicycle","bike","scooter","brand collaboration","partnership"]},
+  {"id":"urbanx","title":"Urban X","kind":"Digital product · App design","headline":"Urban X — digital app product.","overview":"Urban X is a digital app product represented by original project presentation material.","process":"Digital product exploration documented in the supplied project visuals.","evidence":"Original Urban X presentation pages.","tech":"Digital product and app design.","tags":["design","technology","innovation"],"terms":["urban x","urbanx","digital product","app design","app","ux","ui","interface"]},
   {
     "id": "lynk",
     "title": "Lynk & Co",
@@ -444,6 +445,8 @@ export const intentions=[
   }
 ];
 export const connections=[
+ ["urbanx","designxdm","Digital product design","Both are digital product projects, offering different contexts for exploring interface design."],
+ ["urbanx","research","Interface exploration","Urban X project material and adaptive interface research offer complementary perspectives on digital experience design."],
  ["bloodhound","geely","Engineering through human stories","The partnership and documentary practice connect engineering ambition with human storytelling."],
  ["bloodhound","lynk","International brand collaboration","Both illustrate automotive brand communication through international partnerships."],
  ["bloodhound","micro04","Different scales of mobility innovation","The projects explore distinct forms of mobility innovation, from record ambitions to everyday transport."],
