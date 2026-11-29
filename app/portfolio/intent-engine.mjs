@@ -97,7 +97,7 @@ export const projects=[
       "design",
       "technology"
     ],
-    "terms": ["production photography","photoshoot","photo shoot","automotive photography","car photography","catalogue","catalog","01 02 03","Shanghai production shoot",
+    "terms": ["visual identity","VI","brand guidelines","Fitch","Dentsu","supplier management","shooting guidelines","packaging","voice and tone","art direction","studio photography","exhibition","brand materials","creative suppliers","ecommerce","production photography","photoshoot","photo shoot","automotive photography","car photography","catalogue","catalog","01 02 03","Shanghai production shoot",
       "lynk",
       "automotive",
       "brand",

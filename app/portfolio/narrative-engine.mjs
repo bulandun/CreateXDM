@@ -2,6 +2,17 @@ import {projects,planIntent,getProject} from "./intent-engine.mjs";
 export const fields=["overview","process","evidence","tech"];
 export const formats=["editorial","visual","evidence"];
 const additional=[
+["lynk","brandidentity","Visual identity · Fitch collaboration","Worked with Fitch and other creative partners on the Lynk & Co visual identity. March 2017 Quickstart Guidelines document the logotype, colour, typography, framing system and art direction."],
+["lynk","agencyworkflow","Creative suppliers · Fitch & Dentsu","Collaborated with Fitch, Dentsu, designers and production suppliers on developing brand materials and translating brand standards into creative deliverables."],
+["lynk","voice","Voice and tone guidelines","Brand communication guidelines cover consistent voice, adapting tone to context, writing principles and UK/US English usage."],
+["lynk","artdirection","Art direction · 24-hour city","Working art-direction guidelines explore urban narratives, human perspectives, authentic moments and changing light, colour and energy throughout the day."],
+["lynk","shootguides","Vehicle shooting guidelines · MFX","Worked with designers on preferred shooting angles and camera/lens guidance. The CX11 February 2017 MFX document includes Geely Design feedback on framing and vehicle form."],
+["lynk","studio","Studio photography principles","July 2017 studio photography guidance uses lighting, set design, human perspective and product details to support the brand's visual language. Reference imagery is illustrative, not a claim of authorship."],
+["lynk","packaging","Packaging · bilingual brand materials","October 2017 packaging guidelines define restrained visual design, typography, accent colours and bilingual labelling."],
+["lynk","shop","Online shop · product photography","Working product photography selection deck for the online shop documents lifestyle imagery and shot selection."],
+["lynk","ams","Amsterdam store · experiential brand materials","Amsterdam store deck documents day and event layouts and store imagery; presented as collaborative brand-development material, not individual architectural authorship."],
+["lynk","autoshow","Shanghai Auto Show · Uniplan","2017 Shanghai Auto Show screen pixel map documents technical screen formats and content-production requirements, illustrating coordination between creative and exhibition suppliers."],
+["lynk","webconcept","Early digital brand exploration","CX11 website reference deck includes early INTER / Geely Design web concepts. Presented as exploratory material, not a claim that the concepts were launched."],
 ["lynk","photography","01 · 02 · 03 — production photography","Led the photography programme for Lynk & Co models 01, 02 and 03, including the first production photoshoot of the actual car in Shanghai. The resulting imagery was used across automotive exhibitions, catalogues, websites and other brand communications."],
 ["geely","brandfilm","Geely brand video — Creative Director","Served as Creative Director for the Geely brand video, according to the portfolio owner's supplied project credit."],
 ["lynk","supplierfilms","Shanghai launch films · Green Tea Visions","Green Tea Visions worked on behalf of Fitch London on two of four brand films for the 2017 Shanghai Auto Show China launch, producing widescreen adaptations, translated on-screen content and display animation. Supplier credits belong to the production team."],
