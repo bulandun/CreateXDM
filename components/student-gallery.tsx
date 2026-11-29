@@ -94,6 +94,10 @@ export default function StudentGallery() {
       <div ref={gridRef} className="grid gap-px border border-white/20 bg-white/20 md:grid-cols-2 lg:grid-cols-3">
         {projects.map((p, i) => (
           <button type="button" key={p.id} onClick={() => setSelected(i)} onMouseEnter={() => preloadProject(i)} onFocus={() => preloadProject(i)} onTouchStart={() => preloadProject(i)} className="group flex h-full min-w-0 flex-col bg-[#0e110e] p-6 text-left transition hover:bg-[#182119]">
+            <div className="mb-5 aspect-video w-full overflow-hidden border border-white/15 bg-[#171b17]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={artworkUrl(p.hero)} alt={p.title+" — original student shirt design"} className="h-full w-full object-contain" loading="lazy" decoding="async" />
+            </div>
             <span className="font-mono text-[11px] text-[#a8ff43]">PROJECT_{String(p.id).padStart(2, "0")} ↗</span>
             <h3 className="mt-5 min-h-[3.5rem] text-2xl font-black uppercase tracking-tight">{p.title}</h3>
             <p className="mt-3 text-sm text-[#bfcbbd]">{p.students}</p>
