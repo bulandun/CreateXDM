@@ -93,7 +93,7 @@ function diversifyBoard(pool:Tile[],recent:string[],query:string):Tile[]{
 }
 
 function tilesFor(p:Project,available:string[]):Tile[]{
- const asset=p.asset&&available.includes(p.asset)?[{id:p.id+"-screen",project:p.id,src:p.asset,label:p.title+" screenshot",kind:"image" as const}]:[];
+ const asset:Tile[]=p.asset&&available.includes(p.asset)?[{id:p.id+"-screen",project:p.id,src:p.asset,label:p.title+" screenshot",kind:"image" as const}]:[];
  const extra=projectFacts(p.id).filter(f=>f.label).map(f=>({id:f.id,project:p.id,label:f.label!,kind:"evidence" as const,fact:f.id}));
  const reviewed=Object.values(gallery).flat().map(t=>contextualizeVisual(t,visualIndex)).filter(t=>t.approved&&t.project===p.id); const visuals=Array.from(new Map([...asset,...(gallery[p.id]||[]).map(t=>{const c=contextualizeVisual(t,visualIndex);return p.id==="visualarchive"||c.approved?c:t}),...(p.id==="visualarchive"?[]:reviewed)].filter(t=>!t.approved||p.id==="visualarchive"||t.project===p.id).map(t=>[t.id,t])).values());
  return [...visuals,{id:p.id+"-text",project:p.id,label:p.headline,kind:"text"},{id:p.id+"-evidence",project:p.id,label:evidenceTitles[p.id]||p.headline,kind:"evidence",fact:p.id+".evidence"},...extra];
