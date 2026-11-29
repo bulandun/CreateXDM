@@ -89,7 +89,7 @@ export default function StudentGallery() {
           <p>Students used <a href="https://www.designxdm.com/" target="_blank" rel="noopener noreferrer" className="font-bold text-white underline decoration-[#a8ff43] underline-offset-4 transition hover:text-[#a8ff43]">DesignXDM</a> to discover visual inspiration and develop their ideas, then brought them to life with the <a href="https://adobesparkpost.app.link/TR9Mb7TXFLb?addOnId=w66kkn532" target="_blank" rel="noopener noreferrer" className="font-bold text-white underline decoration-[#a8ff43] underline-offset-4 transition hover:text-[#a8ff43]">Adobe Express football shirt designer add-on</a>.</p>
           <p className="border-l-2 border-[#a8ff43] pl-5 font-bold text-white">The winning design will become a real football shirt.</p>
         </div>
-        <p className="mt-12 font-mono text-xs uppercase tracking-[0.18em] text-[#a8ff43]">// EXPLORE THE STUDENT DESIGNS ↓</p>
+        <p className="mt-12 font-mono text-xs uppercase tracking-[0.18em] text-[#a8ff43]">{"// EXPLORE THE STUDENT DESIGNS ↓"}</p>
       </div>
       <div ref={gridRef} className="grid gap-px border border-white/20 bg-white/20 md:grid-cols-2 lg:grid-cols-3">
         {projects.map((p, i) => (
@@ -111,7 +111,7 @@ export default function StudentGallery() {
           <div className="mx-auto max-w-5xl border border-[#a8ff43]/50 bg-[#0b0d0b] p-5 md:p-10" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-5">
               <div>
-                <p className="font-mono text-xs text-[#a8ff43]">PROJECT_{String(active.id).padStart(2, "0")} // ORIGINAL STUDENT WORK</p>
+                <p className="font-mono text-xs text-[#a8ff43]">PROJECT_{String(active.id).padStart(2, "0")}{" // ORIGINAL STUDENT WORK"}</p>
                 <h3 className="mt-4 text-4xl font-black uppercase md:text-6xl">{active.title}</h3>
                 <p className="mt-4 text-[#c4ccc2]">Designed by {active.students}</p>
               </div>
