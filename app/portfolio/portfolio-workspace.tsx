@@ -28,6 +28,27 @@ const inquiry:Record<string,string>={
  showreel:"Show me your generative AI production workflow.",
  research:"How are you exploring the future of AI interfaces?"
 };
+const recruiterPrompts=[
+ {id:"leadership",label:"Creative leadership",query:"Senior creative leadership",next:["agency","storytelling","ai"]},
+ {id:"agency",label:"Agency collaboration",query:"Agency and supplier management",next:["brand","storytelling","leadership"]},
+ {id:"ai",label:"Generative AI workflows",query:"Generative AI creative workflows",next:["digital","leadership","storytelling"]},
+ {id:"storytelling",label:"Brand films & storytelling",query:"Film and documentary storytelling",next:["brand","agency","ai"]},
+ {id:"brand",label:"Global brand development",query:"Brand development and campaigns",next:["agency","product","storytelling"]},
+ {id:"digital",label:"Digital product design",query:"Digital product design",next:["ai","innovation","leadership"]},
+ {id:"product",label:"Physical products",query:"Product",next:["brand","innovation","agency"]},
+ {id:"innovation",label:"Innovation with impact",query:"Innovation",next:["digital","ai","leadership"]},
+ {id:"events",label:"Experiential design",query:"Events and experiential design",next:["agency","brand","leadership"]},
+ {id:"complex",label:"Complex ideas, clear stories",query:"Technical and business storytelling",next:["storytelling","ai","leadership"]}
+];
+function guidedPrompts(query:string,theme:string,history:string[]){
+ const q=query.toLowerCase();
+ const aliases:Record<string,string>={ "creative-role":"leadership",agency:"agency",guidelines:"agency",brand:"brand",film:"storytelling",digital:"digital",technology:"ai",innovation:"innovation",physical:"product",events:"events",education:"innovation"};
+ const current=recruiterPrompts.find(p=>p.query.toLowerCase()===q)||recruiterPrompts.find(p=>p.id===aliases[theme]);
+ const relevant=current?.next||(/\b(ai|generative|agentic)\b/i.test(q)?["digital","leadership","innovation"]:/\b(b2b|enterprise|technical)\b/i.test(q)?["complex","storytelling","ai"]:["leadership","agency","ai","storytelling"]);
+ const ids=[...new Set([...relevant,"leadership","agency","ai","storytelling","events","digital"])];
+ return ids.map(id=>recruiterPrompts.find(p=>p.id===id)!).filter(p=>p&&p.id!==current?.id&&!history.some(h=>h.toLowerCase()===p.query.toLowerCase())).slice(0,query?2:4);
+}
+
 const elder="https://res.cloudinary.com/gz176tbz/image/upload/f_auto,q_auto,w_700/";
 const gallery:Record<string,Tile[]>={
  urbanx:[{"id":"urbanx-03","project":"urbanx","src":"/portfolio/UrbanX-page-03.jpg","label":"Urban X · Digital app product · Page 3","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-04","project":"urbanx","src":"/portfolio/UrbanX-page-04.jpg","label":"Urban X · Digital app product · Page 4","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-05","project":"urbanx","src":"/portfolio/UrbanX-page-05.jpg","label":"Urban X · Digital app product · Page 5","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-06","project":"urbanx","src":"/portfolio/UrbanX-page-06.jpg","label":"Urban X · Digital app product · Page 6","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-07","project":"urbanx","src":"/portfolio/UrbanX-page-07.jpg","label":"Urban X · Digital app product · Page 7","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-08","project":"urbanx","src":"/portfolio/UrbanX-page-08.jpg","label":"Urban X · Digital app product · Page 8","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-09","project":"urbanx","src":"/portfolio/UrbanX-page-09.jpg","label":"Urban X · Digital app product · Page 9","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-10","project":"urbanx","src":"/portfolio/UrbanX-page-10.jpg","label":"Urban X · Digital app product · Page 10","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-11","project":"urbanx","src":"/portfolio/UrbanX-page-11.jpg","label":"Urban X · Digital app product · Page 11","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-12","project":"urbanx","src":"/portfolio/UrbanX-page-12.jpg","label":"Urban X · Digital app product · Page 12","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-13","project":"urbanx","src":"/portfolio/UrbanX-page-13.jpg","label":"Urban X · Digital app product · Page 13","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-14","project":"urbanx","src":"/portfolio/UrbanX-page-14.jpg","label":"Urban X · Digital app product · Page 14","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-15","project":"urbanx","src":"/portfolio/UrbanX-page-15.jpg","label":"Urban X · Digital app product · Page 15","kind":"image","tags":"urban x digital product app design UX UI interface product design"},{"id":"urbanx-16","project":"urbanx","src":"/portfolio/UrbanX-page-16.jpg","label":"Urban X · Digital app product · Page 16","kind":"image","tags":"urban x digital product app design UX UI interface product design"}],
@@ -256,6 +277,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const chosenChapter=project&&narrative?.chapters.find(c=>c.facts.some(id=>getFact(id)?.project===project.id));
  const links=project?suggestConcepts([project.id]).map(id=>{const c=candidatesFor([project.id,id])[0];return c?{id,label:c.label,reason:c.reason}:null;}).filter((r):r is {id:string;label:string;reason:string}=>!!r).sort((a,b)=>Number(trail.includes(a.id))-Number(trail.includes(b.id))).slice(0,3):[];
  
+ const contextualHints=guidedPrompts(latestIntent,thematicBoard?.id||theme?.id||"",brief.split("\nRefinement: "));
  const nextQuestions=Array.from(new Set([...(project?[]:(narrative?.followups||[]).map(f=>f.question)),...(project?links.map(r=>r.id):suggestConcepts(narrativeIds.slice(0,2))).filter(id=>!trail.includes(id)).map(id=>inquiry[id]).filter(Boolean)])).slice(0,2);
  const selectionProject=project?.id||"";
  const signature=all.map(t=>t.id).join("|");
@@ -328,6 +350,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
     <textarea ref={input} id="portfolio-intention" value={draft} onChange={e=>setDraft(e.target.value)} rows={draft.length>300?3:1} maxLength={9000} placeholder={brief?"Explore further…":"What are you looking for?"} className="pe-prompt-input max-h-[18dvh] min-w-0 flex-1 resize-none bg-transparent leading-relaxed text-[#171b16] outline-none" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void compose(draft,!!brief);}}}/>
     <motion.button whileHover={reduced?undefined:{scale:1.035}} whileTap={reduced?undefined:{scale:.92}} type="submit" disabled={!draft.trim()} aria-label="Explore your intention" className="pe-submit flex shrink-0 items-center justify-center rounded-full text-xl text-[#171b16] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]">→</motion.button>
    </div>
+   {!draft.trim()&&!busy&&!pair.length&&<motion.div layout={!reduced} className={"flex flex-wrap items-center gap-x-4 gap-y-2 "+(brief?"mt-2":"mt-5 justify-center")}><span className="text-[10px] text-[#697064]">{brief?"Explore next":"Try exploring"}</span>{contextualHints.map(h=><button type="button" key={h.id} onClick={()=>{setDraft(h.query);input.current?.focus();}} title={h.query} className="text-xs text-[#416000] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#416000]">{h.label} <span aria-hidden="true">↗</span></button>)}</motion.div>}
    <p className="mt-2 text-[10px] leading-tight text-[#697064]">Your submitted request may be sent to Gemini. Please omit confidential details.</p>
   </motion.form>
  </motion.header>
