@@ -31,3 +31,26 @@ export function suggestConcepts(ids,dismissed=[]){
  const available=concepts.filter(c=>!ids.includes(c.id)&&!dismissed.includes(c.id));
  return available.map(c=>({id:c.id,score:ids.length?ids.reduce((s,id)=>s+(edge(id,c.id)?100:0)+candidatesFor([id,c.id]).length,0):["designxdm","unblank","eldernight"].includes(c.id)?100:0})).filter(c=>c.score>0).sort((a,b)=>b.score-a.score).map(c=>c.id);
 }
+
+// Session-local interpretive model: deliberate exploration, not visitor profiling.
+const lenses=[
+ {id:"mobility",label:"Designing new forms of mobility",projects:["lynk","micro04","colab"],words:/\b(mobility|transport|automotive|bicycle|scooter|sustainable)\b/i},
+ {id:"learning",label:"Learning through experimentation",projects:["colab","unblank","designxdm"],words:/\b(education|learning|coding|robotics|children|school|workshop|students)\b/i},
+ {id:"brand",label:"Building brands through collaboration",projects:["lynk","micro04","geely","colab"],words:/\b(brand|branding|campaign|collaboration|photography|art direction)\b/i},
+ {id:"interactive",label:"Designing interactive experiences",projects:["eldernight","flightfee","research","designxdm"],words:/\b(game|games|gaming|interactive|interface|ux|ui|pixel)\b/i},
+ {id:"innovation",label:"Turning creative ideas into real outcomes",projects:["colab","micro04","designxdm","unblank"],words:/\b(innovation|innovative|product|venture|entrepreneurship)\b/i},
+ {id:"culture",label:"Connecting culture through storytelling",projects:["field","geely","research"],words:/\b(culture|cultural|documentary|film|storytelling|music)\b/i}
+];
+export function interpretExploration(query,events){
+ const recent=events.slice(-6).filter(x=>getProject(x.project));
+ if(recent.length<2)return null;
+ const distinct=[...new Set(recent.map(x=>x.project))];
+ const ranked=lenses.map(l=>{const matching=distinct.filter(id=>l.projects.includes(id));const signals=recent.filter(x=>l.projects.includes(x.project)&&l.words.test(x.label||"")).length;return {lens:l,matching,score:matching.length*4+Math.min(3,signals)+(l.words.test(query)?2:0)};}).filter(x=>x.matching.length>=2).sort((a,b)=>b.score-a.score);
+ if(!ranked.length)return null;
+ const top=ranked[0],anchor=recent[recent.length-1].project;
+ if(!top.lens.projects.includes(anchor))return null;
+ const next=top.lens.projects.filter(id=>!distinct.includes(id)&&candidatesFor([anchor,id]).length).sort((a,b)=>Number(!!candidatesFor([anchor,a])[0]?.bridge)-Number(!!candidatesFor([anchor,b])[0]?.bridge))[0];
+ if(!next)return null;
+ const connection=candidatesFor([anchor,next])[0];
+ return {id:top.lens.id,label:top.lens.label,anchor,next,reason:connection.reason,connection:connection.label};
+}

@@ -5,7 +5,7 @@ import {motion,AnimatePresence,useReducedMotion} from "framer-motion";
 import {projects,getProject,related,planIntent,type Project} from "./intent-engine.mjs";
 import {getFact,projectFacts,localNarrative,validateNarrative,type Narrative} from "./narrative-engine.mjs";
 import ProjectMedia,{hasVisual} from "./project-media";
-import {candidatesFor,suggestConcepts} from "./canvas-engine.mjs";
+import {candidatesFor,suggestConcepts,interpretExploration} from "./canvas-engine.mjs";
 import "./portfolio-editorial.css";
 import {workLinks} from "./portfolio-links";
 type Tile={id:string;project:string;src?:string;video?:string;label:string;kind:"image"|"video"|"text"|"evidence";fact?:string;tags?:string};
@@ -64,6 +64,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const [saved,setSaved]=useState<string[]>([]),[dossier,setDossier]=useState(false),[about,setAbout]=useState(false);
  const [pairSuggestions,setPairSuggestions]=useState<string[]>([]);
  const [explorationAnchor,setExplorationAnchor]=useState<string|null>(null);
+ const [discoveryEvents,setDiscoveryEvents]=useState<{project:string;label:string}[]>([]);
+ const [dismissedInsight,setDismissedInsight]=useState("");
  const [focus,setFocus]=useState<string|null>(null),[pair,setPair]=useState<string[]>([]),[pairKey,setPairKey]=useState(""),[compareMode,setCompareMode]=useState(false),[pairBusy,setPairBusy]=useState(false),[pairSource,setPairSource]=useState<"local"|"gemini">("local");
  const [revealed,setRevealed]=useState<string[]>([]),[trail,setTrail]=useState<string[]>([]);
  const [lines,setLines]=useState<{id:string;x1:number;y1:number;x2:number;y2:number}[]>([]);
@@ -84,6 +86,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const gamingIntent=/\b(games?|gaming|eldernight|flight fee dodger|flightfeedodger|popbitch|pixel art)\b/i.test(brief.split("\nRefinement: ").slice(-1)[0]||"");
  const baseRanked=brief&&narrativeIds.length?narrativeIds:brief?planIntent("all",brief).ranked.map(d=>d.id):defaultIds;
  const latestIntent=brief.split("\nRefinement: ").slice(-1)[0]||"";
+ const emerging=interpretExploration(latestIntent,discoveryEvents);
+ const insight=emerging&&dismissedInsight!==emerging.id+":"+emerging.next?emerging:null;
  const designIntent=/\b(design|creative direction|art direction|visual identity|branding|automotive)\b/i.test(latestIntent)&&! /\b(school|education|student|workshop|hackathon|game|gaming|ai|agentic|ux|ui|interface|research|sustainab|innovation|co:lab|designxdm|eldernight|flight fee|exclude|without|only|just|not)\b/i.test(latestIntent);
  const mobilityIntent=/\b(?:micro\s*mobility|sustainable mobility|brand collaboration|bicycles?|scooters?|04)\b/i.test(latestIntent)&&! /\b(?:exclude|without|not)\b/i.test(latestIntent);
  const ranked=mobilityIntent?Array.from(new Set(["micro04","lynk","colab",...baseRanked])):gamingIntent?Array.from(new Set(["eldernight","flightfee",...baseRanked])):designIntent?["lynk","micro04","colab","designxdm","research"]:baseRanked;
@@ -180,7 +184,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   const ordered=(id:string)=>tilesFor(getProject(id)!,availableImages).sort((a,b)=>score(b)-score(a));
   const visual=(id:string)=>ordered(id).find(t=>t.kind==="image"||t.kind==="video");
   const evidence=(id:string)=>ordered(id).find(t=>t.kind==="evidence");
-  const relatedIds=suggestConcepts([anchorProject]).sort((a,b)=>Number(trail.includes(a))-Number(trail.includes(b))).slice(0,2);
+  const relatedIds=suggestConcepts([anchorProject]).sort((a,b)=>(Number(a!==insight?.next)-Number(b!==insight?.next))||(Number(trail.includes(a))-Number(trail.includes(b)))).slice(0,2);
   put(own.filter(t=>t.kind==="image"&&t.id!==anchorTile.id).sort((a,b)=>score(b)-score(a))[0]);
   for(const id of relatedIds)put(visual(id)||evidence(id));
   put(evidence(anchorProject));
@@ -222,22 +226,23 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
    if(a===b||!getProject(a)||!getProject(b))return;
    setExplorationAnchor(null);stopPair();const ticket=pairSeq.current;const controller=new AbortController();pairRequest.current=controller;
    const chosen=[a,b],options=candidatesFor(chosen);setPair(chosen);setPairKey(options[0]?.key||"");setPairSource("local");setPairSuggestions(suggestConcepts(chosen).filter(id=>!chosen.includes(id)).slice(0,2));setCompareMode(false);setFocus(null);setPanel(true);setTab("selection");setAbout(false);setDossier(false);
-   setTrail(t=>Array.from(new Set([...t,a,b])).slice(-5));
+   setTrail(t=>Array.from(new Set([...t,a,b])).slice(-5));recordDiscovery(a,getProject(a)!.title);recordDiscovery(b,getProject(b)!.title);
    if(!options.length)return;
    setPairBusy(true);const timer=setTimeout(()=>controller.abort(),6500);
    try{const res=await fetch("/portfolio/api/canvas",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:chosen}),signal:controller.signal});if(res.ok){const data=await res.json();if(ticket!==pairSeq.current)return;if(options.some(c=>c.key===data.key)){setPairKey(data.key);setPairSource(data.source==="gemini"?"gemini":"local");if(Array.isArray(data.suggestions))setPairSuggestions(data.suggestions.filter((id:unknown):id is string=>typeof id==="string"&&!!getProject(id)&&!chosen.includes(id)).slice(0,2));}}}catch{}finally{clearTimeout(timer);if(ticket===pairSeq.current)setPairBusy(false);}
  }
  function enterFocus(id:string){setExplorationAnchor(null);clearPair();setFocus(id);setMoreEvidence(false);setZoom(100);setTrail(t=>Array.from(new Set([...t,id])).slice(-5));setTab("selection");setPanel(false);setExpanded(false);}
- function selectTile(t:Tile,combine=false){if((compareMode||combine)&&selectionProject&&selectionProject!==t.project){void connect(selectionProject,t.project);return;}if(pair.includes(t.project)){choose(t.id);return;}clearPair();choose(t.id);setTrail(x=>Array.from(new Set([...x,t.project])).slice(-5));}
+ function recordDiscovery(project:string,label:string){setDiscoveryEvents(events=>[...events.filter(e=>e.project!==project||e.label!==label),{project,label}].slice(-6));}
+ function selectTile(t:Tile,combine=false){recordDiscovery(t.project,t.label);if((compareMode||combine)&&selectionProject&&selectionProject!==t.project){void connect(selectionProject,t.project);return;}if(pair.includes(t.project)){choose(t.id);return;}clearPair();choose(t.id);setTrail(x=>Array.from(new Set([...x,t.project])).slice(-5));}
  function showRelated(id:string){setRevealed(v=>v.includes(id)?v:[...v,id]);}
 
  function stop(){seq.current++;request.current?.abort();setBusy(false);}
- function reset(){setExplorationAnchor(null);setMoreEvidence(false);stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(false);setExpanded(false);setPrior([]);setAbout(false);setDossier(false);}
+ function reset(){setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);setMoreEvidence(false);stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(false);setExpanded(false);setPrior([]);setAbout(false);setDossier(false);}
  function choose(id:string){setSelected(id);setTab("selection");setPanel(true);setAbout(false);setDossier(false);setExpanded(false);}
  function focusProject(id:string){const p=getProject(id);if(!p)return;const first=tilesFor(p,availableImages)[0];if(!ids.includes(id))showRelated(id);clearPair();choose(first.id);setTrail(t=>Array.from(new Set([...t,id])).slice(-5));}
- function undo(){setExplorationAnchor(null);stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft("");setSelected(null);setTab("board");setPanel(false);}
+ function undo(){setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft("");setSelected(null);setTab("board");setPanel(false);}
  async function compose(value:string,refine=false){
-  const q=value.trim();if(!q)return;setExplorationAnchor(null);setMoreEvidence(false);const context=refine?brief.slice(-6000):"";const combined=context?context+"\nRefinement: "+q:q;stop();clearPair();setFocus(null);setRevealed([]);const ticket=seq.current;const controller=new AbortController();request.current=controller;
+  const q=value.trim();if(!q)return;setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);setMoreEvidence(false);const context=refine?brief.slice(-6000):"";const combined=context?context+"\nRefinement: "+q:q;stop();clearPair();setFocus(null);setRevealed([]);const ticket=seq.current;const controller=new AbortController();request.current=controller;
   setPrior(h=>[...h,{brief,narrative}]);setBrief(combined.slice(-9000));setDraft("");setNarrative(localNarrative(q,context,trail));setSelected(null);setPanel(false);setTab("board");setBusy(true);setAbout(false);setDossier(false);
   const timeout=setTimeout(()=>controller.abort(),9500);
   try{const r=await fetch("/portfolio/api/narrative",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,context,visited:trail,selected:tile?.fact||""}),signal:controller.signal});if(r.ok){const data=await r.json();if(ticket!==seq.current)return;if(data.source==="gemini"){const valid=validateNarrative(data,combined);if(valid)setNarrative(valid);}}}catch{}finally{clearTimeout(timeout);if(ticket===seq.current)setBusy(false);}
@@ -272,6 +277,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
    <div className="flex items-center justify-between gap-3"><motion.p key={pair.length===2?pairKey||pair.join(":"):brief} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} className="pe-exploration truncate text-[10px] uppercase tracking-[.18em]" title={brief}>{pair.length===2?(connection?.label||"Comparing selected work"):("Exploring: "+brief.split("\nRefinement: ").slice(-1)[0])}</motion.p><AnimatePresence>{(busy||pairBusy)&&<motion.span role="status" initial={reduced?false:{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="pe-live-status shrink-0">{pairBusy?"Connecting evidence":"Curating work"}</motion.span>}</AnimatePresence></div>
    
   </div>
+  <AnimatePresence>{insight&&!compareMode&&!pair.length&&!focus&&<motion.div key={insight.id+":"+insight.next} initial={reduced?false:{opacity:0,y:-5}} animate={{opacity:1,y:0}} exit={{opacity:0}} className="pe-discovery"><div className="min-w-0"><p className="pe-discovery-label">A direction emerging</p><p className="pe-discovery-title">{insight.label}</p></div><button className="pe-discovery-action" title={insight.reason} onClick={()=>void connect(insight.anchor,insight.next)}>Explore {getProject(insight.next)?.title} ↗</button><button className={soft+" shrink-0"} aria-label="Dismiss suggested direction" onClick={()=>setDismissedInsight(insight.id+":"+insight.next)}>×</button></motion.div>}</AnimatePresence>
   <div ref={attachCanvas} className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-sm" aria-label="Adaptive visual portfolio canvas">
    <motion.div ref={board} layout={!reduced} transition={{layout:{type:"spring",stiffness:210,damping:30}}} className="pe-grid relative mx-auto grid min-h-full content-start items-stretch gap-3 pb-3 pt-1 sm:gap-3.5" style={{gridTemplateColumns:"repeat("+columns+", minmax(0,1fr))",width:canvasScale*100+"%",minWidth:columns*78+"px"}}>
     <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden="true">{lines.map(l=><motion.path key={l.id} d={"M "+l.x1+" "+l.y1+" C "+l.x1+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+l.y2} fill="none" stroke="#79a900" strokeWidth="1.2" initial={reduced?false:{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:.48}} transition={{duration:reduced?0:.5}}/>)}</svg>

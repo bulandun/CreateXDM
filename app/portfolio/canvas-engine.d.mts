@@ -4,3 +4,5 @@ export const concepts:Concept[];
 export function getConcept(id:string):Concept|undefined;
 export function candidatesFor(ids:string[],pinned?:string):Candidate[];
 export function suggestConcepts(ids:string[],dismissed?:string[]):string[];
+
+export function interpretExploration(query:string,events:{project:string;label:string}[]):{id:string;label:string;anchor:string;next:string;reason:string;connection:string}|null;
