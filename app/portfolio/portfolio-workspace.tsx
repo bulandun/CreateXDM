@@ -62,6 +62,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const [selected,setSelected]=useState<string|null>(null),[tab,setTab]=useState<"selection"|"board">("board"),[panel,setPanel]=useState(false);
  const [busy,setBusy]=useState(false),[zoom,setZoom]=useState(100),[expanded,setExpanded]=useState(false);
  const [saved,setSaved]=useState<string[]>([]),[dossier,setDossier]=useState(false),[about,setAbout]=useState(false);
+ const [pairSuggestions,setPairSuggestions]=useState<string[]>([]);
  const [focus,setFocus]=useState<string|null>(null),[pair,setPair]=useState<string[]>([]),[pairKey,setPairKey]=useState(""),[compareMode,setCompareMode]=useState(false),[pairBusy,setPairBusy]=useState(false),[pairSource,setPairSource]=useState<"local"|"gemini">("local");
  const [revealed,setRevealed]=useState<string[]>([]),[trail,setTrail]=useState<string[]>([]);
  const [lines,setLines]=useState<{id:string;x1:number;y1:number;x2:number;y2:number}[]>([]);
@@ -86,8 +87,10 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const mobilityIntent=/\b(?:micro\s*mobility|sustainable mobility|brand collaboration|bicycles?|scooters?|04)\b/i.test(latestIntent)&&! /\b(?:exclude|without|not)\b/i.test(latestIntent);
  const ranked=mobilityIntent?Array.from(new Set(["micro04","lynk","colab",...baseRanked])):gamingIntent?Array.from(new Set(["eldernight","flightfee",...baseRanked])):designIntent?["lynk","micro04","colab","designxdm","research"]:baseRanked;
  const priority=pair.length===2?[...pair,...suggestConcepts(pair)]:focus?[focus,...suggestConcepts([focus])]:ranked;
- const primaryIds=priority.slice(0,pair.length===2?4:5);
- const ids=Array.from(new Set([...primaryIds,...saved,...revealed])).slice(0,10);
+ const pairCandidates=pair.length===2?candidatesFor(pair):[];
+ const pairConnection=pairCandidates.find(c=>c.key===pairKey)||pairCandidates[0];
+ const primaryIds=pair.length===2?Array.from(new Set([...pair,...(pairConnection?.bridge?[pairConnection.bridge]:[])])):priority.slice(0,5);
+ const ids=pair.length===2?primaryIds:Array.from(new Set([...primaryIds,...saved,...revealed])).slice(0,10);
  const referenced=new Set(narrative?.chapters.flatMap(c=>c.facts)||[]);
  const leadFact=narrative?.leadFact;
  const groups=ids.map(id=>{
@@ -147,10 +150,26 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  }
  const limit=fit.width>=850?9:fit.width>=480?6:4;
  const uniqueFocused=Array.from(new Map(focusedSelection.map(t=>[t.id,t])).values());
- const all=focus?uniqueFocused.slice(0,moreEvidence?uniqueFocused.length:limit):moreEvidence?expandedTiles.slice(0,24):minimal.slice(0,limit);
+ const connectedTiles:Tile[]=[];
+ if(pair.length===2){
+  const pool=groups.flat();const seenPair=new Set<string>();
+  const put=(t:Tile|undefined)=>{if(t&&!seenPair.has(t.id)){connectedTiles.push(t);seenPair.add(t.id);}};
+  put(pool.find(t=>t.id===selected&&pair.includes(t.project)));
+  const terms=(pairConnection?.label+" "+pairConnection?.reason+" "+latestIntent).toLowerCase().match(/[a-z]{4,}/g)||[];
+  const score=(t:Tile)=>terms.reduce((sum,w)=>sum+Number((t.label+" "+(t.tags||"")+" "+(t.fact?getFact(t.fact)?.text||"":"")).toLowerCase().includes(w)),0);
+  const rankedFor=(id:string)=>pool.filter(t=>t.project===id).sort((a,b)=>score(b)-score(a));
+  const visual=(id:string)=>rankedFor(id).filter(t=>t.kind==="image"||t.kind==="video");
+  const proofFor=(id:string)=>rankedFor(id).filter(t=>t.kind==="evidence");
+  for(const id of pair)put(visual(id)[0]||proofFor(id)[0]||rankedFor(id)[0]);
+  for(const id of pair)put(proofFor(id)[0]);
+  if(pairConnection?.bridge)put(visual(pairConnection.bridge)[0]||proofFor(pairConnection.bridge)[0]);
+  for(let j=0;j<4;j++)for(const id of pair)put(visual(id)[j]);
+  for(const id of primaryIds)for(const t of rankedFor(id))put(t);
+ }
+ const all=pair.length===2?connectedTiles.slice(0,moreEvidence?connectedTiles.length:limit):focus?uniqueFocused.slice(0,moreEvidence?uniqueFocused.length:limit):moreEvidence?expandedTiles.slice(0,24):minimal.slice(0,limit);
  const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
- const candidates=pair.length===2?candidatesFor(pair):[];
- const connection=candidates.find(c=>c.key===pairKey)||candidates[0];
+ const candidates=pairCandidates;
+ const connection=pairConnection;
  const pairProjects=pair.map(getProject).filter((p):p is Project=>!!p);
  const tile=all.find(t=>t.id===selected)||projects.flatMap(p=>tilesFor(p,availableImages)).find(t=>t.id===selected)||null;
  const project=tile?getProject(tile.project):undefined;
@@ -169,22 +188,22 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
     const aTile=all.find(t=>t.id===selected)||all.find(t=>t.project===selectionProject);
     const a=aTile?tileRefs.current[aTile.id]:null;if(!a){setLines([]);return;}
     const ar=a.getBoundingClientRect();
-    const targets=pair.length===2?pair.filter(id=>id!==selectionProject):related(selectionProject).map(r=>r.id).filter(id=>all.some(t=>t.project===id)).slice(0,2);
+    const targets=pair.length===2?[...pair.filter(id=>id!==selectionProject),...(connection?.bridge?[connection.bridge]:[])]:related(selectionProject).map(r=>r.id).filter(id=>all.some(t=>t.project===id)).slice(0,2);
     setLines(targets.flatMap(id=>{const t=all.find(t=>t.project===id);const node=t?tileRefs.current[t.id]:null;if(!node)return [];const b=node.getBoundingClientRect();return [{id,x1:ar.left+ar.width/2-bounds.left,y1:ar.top+ar.height/2-bounds.top,x2:b.left+b.width/2-bounds.left,y2:b.top+b.height/2-bounds.top}];}));
    };
    let frame=0;const until=performance.now()+850;const tick=()=>{update();if(performance.now()<until)frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);
    const observer=new ResizeObserver(update);observer.observe(el);return()=>{cancelAnimationFrame(frame);observer.disconnect();};
- },[signature,selected,selectionProject,tab,about,dossier,pair.join(":"),zoom,fit.width,fit.height,panel]);
+ },[signature,selected,selectionProject,tab,about,dossier,pair.join(":"),pairKey,zoom,fit.width,fit.height,panel]);
  function stopPair(){pairSeq.current++;pairRequest.current?.abort();setPairBusy(false);}
- function clearPair(){stopPair();setPair([]);setPairKey("");setCompareMode(false);setPairSource("local");}
+ function clearPair(){stopPair();setPair([]);setPairKey("");setPairSuggestions([]);setCompareMode(false);setPairSource("local");}
  async function connect(a:string,b:string){
    if(a===b||!getProject(a)||!getProject(b))return;
    stopPair();const ticket=pairSeq.current;const controller=new AbortController();pairRequest.current=controller;
-   const chosen=[a,b],options=candidatesFor(chosen);setPair(chosen);setPairKey(options[0]?.key||"");setPairSource("local");setCompareMode(false);setFocus(null);setPanel(true);setTab("selection");setAbout(false);setDossier(false);
+   const chosen=[a,b],options=candidatesFor(chosen);setPair(chosen);setPairKey(options[0]?.key||"");setPairSource("local");setPairSuggestions(suggestConcepts(chosen).filter(id=>!chosen.includes(id)).slice(0,2));setCompareMode(false);setFocus(null);setPanel(true);setTab("selection");setAbout(false);setDossier(false);
    setTrail(t=>Array.from(new Set([...t,a,b])).slice(-5));
    if(!options.length)return;
    setPairBusy(true);const timer=setTimeout(()=>controller.abort(),6500);
-   try{const res=await fetch("/portfolio/api/canvas",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:chosen}),signal:controller.signal});if(res.ok){const data=await res.json();if(ticket!==pairSeq.current)return;if(options.some(c=>c.key===data.key)){setPairKey(data.key);setPairSource(data.source==="gemini"?"gemini":"local");}}}catch{}finally{clearTimeout(timer);if(ticket===pairSeq.current)setPairBusy(false);}
+   try{const res=await fetch("/portfolio/api/canvas",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:chosen}),signal:controller.signal});if(res.ok){const data=await res.json();if(ticket!==pairSeq.current)return;if(options.some(c=>c.key===data.key)){setPairKey(data.key);setPairSource(data.source==="gemini"?"gemini":"local");if(Array.isArray(data.suggestions))setPairSuggestions(data.suggestions.filter((id:unknown):id is string=>typeof id==="string"&&!!getProject(id)&&!chosen.includes(id)).slice(0,2));}}}catch{}finally{clearTimeout(timer);if(ticket===pairSeq.current)setPairBusy(false);}
  }
  function enterFocus(id:string){clearPair();setFocus(id);setMoreEvidence(false);setZoom(100);setTrail(t=>Array.from(new Set([...t,id])).slice(-5));setTab("selection");setPanel(false);setExpanded(false);}
  function selectTile(t:Tile,combine=false){if((compareMode||combine)&&selectionProject&&selectionProject!==t.project){void connect(selectionProject,t.project);return;}clearPair();choose(t.id);setTrail(x=>Array.from(new Set([...x,t.project])).slice(-5));}
@@ -228,7 +247,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  {brief&&<motion.div initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.35}} className="relative flex min-h-0 flex-1 gap-4 px-5 pb-4 pt-3 sm:px-8 lg:gap-7 lg:px-12">
  <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
   <div className="shrink-0 pb-3 pt-1">
-   <div className="flex items-center justify-between gap-3"><motion.p key={brief} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} className="pe-exploration truncate text-[10px] uppercase tracking-[.18em]" title={brief}>Exploring: {brief.split("\nRefinement: ").slice(-1)[0]}</motion.p><AnimatePresence>{(busy||pairBusy)&&<motion.span role="status" initial={reduced?false:{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="pe-live-status shrink-0">{pairBusy?"Connecting evidence":"Curating work"}</motion.span>}</AnimatePresence></div>
+   <div className="flex items-center justify-between gap-3"><motion.p key={pair.length===2?pairKey||pair.join(":"):brief} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} className="pe-exploration truncate text-[10px] uppercase tracking-[.18em]" title={brief}>{pair.length===2?(connection?.label||"Comparing selected work"):("Exploring: "+brief.split("\nRefinement: ").slice(-1)[0])}</motion.p><AnimatePresence>{(busy||pairBusy)&&<motion.span role="status" initial={reduced?false:{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="pe-live-status shrink-0">{pairBusy?"Connecting evidence":"Curating work"}</motion.span>}</AnimatePresence></div>
    
   </div>
   <div ref={attachCanvas} className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-sm" aria-label="Adaptive visual portfolio canvas">
@@ -250,7 +269,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
     <motion.div initial={reduced?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} key={connection?.key||pair.join(":")} className="mt-5 border-l-2 border-[#94c923] pl-3"><h2 className="text-xl leading-tight tracking-tight">{connection?.label||"Two distinct creative directions"}.</h2><p className="mt-3 text-sm leading-relaxed text-[#30372d]">{connection?.reason||"No documented link is currently available for these two projects. Explore their individual evidence instead."}</p></motion.div>
     {connection?.bridge&&<button onClick={()=>focusProject(connection.bridge)} className={action+" mt-3"}>Connecting project: {getProject(connection.bridge)?.title} ↗</button>}
     {pairProjects.map(p=><div key={p.id} className="mt-4 border-t border-[#e1e6dc] pt-3"><h3 className="text-xs font-medium">{p.title} · Evidence</h3><p className="mt-2 text-sm leading-relaxed text-[#416000]">{p.evidence}</p></div>)}
-    <button onClick={()=>void compose("Explore the connection between "+pairProjects.map(p=>p.title).join(" and ")+" in the context of creative practice",true)} className="mt-5 w-full bg-[#e9ffbd] px-3 py-2 text-left text-xs font-medium text-[#416000]">✦ Compose a narrative from this connection</button><p className="mt-3 text-[10px] text-[#666d63]">{pairBusy?"Interpreting documented relationships…":pairSource==="gemini"?"Gemini selected this documented connection.":"Connection from the portfolio knowledge model."}</p><button onClick={()=>clearPair()} className={soft+" mt-4"}>Clear connection ×</button></>:
+    {pairSuggestions.length>0&&<div className="mt-4 border-t border-[#e1e6dc] pt-3"><h3 className="text-xs font-medium">Follow a related connection</h3><div className="mt-2 flex flex-wrap gap-2">{pairSuggestions.map(id=><button key={id} onClick={()=>void connect(pair[0],id)} className={action+" border border-[#dce1d8] px-2 py-1"}>{getProject(id)?.title} ↗</button>)}</div></div>}<button onClick={()=>void compose("Explore the connection between "+pairProjects.map(p=>p.title).join(" and ")+" in the context of creative practice",true)} className="mt-5 w-full bg-[#e9ffbd] px-3 py-2 text-left text-xs font-medium text-[#416000]">✦ Compose a narrative from this connection</button><p className="mt-3 text-[10px] text-[#666d63]">{pairBusy?"Interpreting documented relationships…":pairSource==="gemini"?"Gemini selected this documented connection.":"Connection from the portfolio knowledge model."}</p><button onClick={()=>clearPair()} className={soft+" mt-4"}>Clear connection ×</button></>:
    tab==="selection"&&project&&tile?<><div className="flex items-start justify-between gap-3"><div><p className="pe-kicker">{project.title}</p><h2 className="pe-display mt-3 text-[clamp(1.9rem,3.1vw,3.2rem)] font-normal leading-[1.07] tracking-tight">{tile.fact?tile.label:project.title}<span style={{color:accent}}>.</span></h2><p className="mt-2 text-xs text-[#666d63]">{project.kind}</p></div><button className={soft} onClick={()=>toggleSave(project.id)}>{saved.includes(project.id)?"Saved ✓":"+ Save"}</button></div>
     {sources.length>0&&<div className="mt-3 flex flex-wrap gap-x-4 gap-y-2" aria-label="Relevant websites and publications">{sources.map(l=><a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline decoration-[#a4cf51] underline-offset-4 hover:text-[#416000]" title={l.kind==="context"?"Organisation or programme context": "Original work or publication"}>{l.label} ↗</a>)}</div>}
     {(tile.src||tile.video)&&<div className="relative mt-5 aspect-video overflow-hidden rounded-md bg-[#f2f4ef]"><TileContent key={"detail"+tile.id} tile={tile} p={project}/><a href={tile.src||tile.video} target="_blank" rel="noopener noreferrer" aria-label={tile.video?"Open video in new tab":"Open original image in new tab"} className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#79a900]"><span className="absolute right-2 bottom-2 bg-white px-2 py-1 text-xs text-[#171b16]">↗</span></a></div>}<p className="pe-description mt-4">{tile.fact?getFact(tile.fact)?.text||tile.label:tile.label}</p>
