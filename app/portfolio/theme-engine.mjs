@@ -1,0 +1,22 @@
+// Evidence-level thematic curation. A project may belong to several themes, but individual fragments must qualify.
+export const themes=[
+ {id:"events",label:"Events & experiences",pattern:/\b(events?|exhibitions?|auto shows?|autoshow|experiential|activations?|meetups?|conferences?|launch events?)\b/i,projects:["lynk","colab","unblank"],anchors:["archive-de2c743a","archive-da315131","u4","lynk.autoshow","archive-d675476f","lynk.ams","lynk.supplierfilms","lynk.suppliermerch"],match:/\b(events?|exhibitions?|auto shows?|autoshow|experiential|activations?|workshops?|hackathons?|launch merchandise)\b/i},
+ {id:"education",label:"Education & creative learning",pattern:/\b(education|teaching|learning|students?|schools?|universit(?:y|ies)|workshops?|hackathons?|coding|robotics|stem)\b/i,projects:["unblank","colab","designxdm"],anchors:["u4","featured-c5cc0fa9","featured-c8a8e4a8","u1","unblank.workshops","colab.universities","unblank.hackathons","colab.codingrobotics","featured-42265png"],match:/\b(education|teaching|learning|students?|schools?|universit(?:y|ies)|workshops?|hackathons?|coding|robotics|stem)\b/i},
+ {id:"agency",label:"Agencies & creative production",pattern:/\b(agenc(?:y|ies)|suppliers?|fitch|dentsu|serviceplan|wpp|uniplan|brand guidelines|locali[sz]ation|implementation|visual identity|art direction|voice and tone|tone of voice|pr|public relations|copywriting)\b/i,projects:["lynk","geely"],anchors:["lynk-guidelines-03","lynk-voice-02","lynk.agencyworkflow","lynk-whattodo","geely.identity","lynk.supplierfilms","lynk.shootguides","lynk.voice","lynk.brandidentity"],match:/\b(agency|agencies|suppliers?|fitch|dentsu|serviceplan|wpp|uniplan|guidelines|locali[sz]ation|implementation|production|creative partners|art direction)\b/i},
+ {id:"brand",label:"Brand development & campaigns",pattern:/\b(brand|branding|campaigns?|marketing|brand management|commercial creativity)\b/i,projects:["lynk","geely","micro04","bloodhound"],anchors:["featured-b5615941","featured-842JPG","geely-brand-film","lynk-guidelines-03","micro04-5","lynk.team","lynk.localisation","lynk-voice-02","bloodhound-press"],match:/\b(brand|branding|campaigns?|marketing|locali[sz]ation|photography|launch|visual identity|sponsorship)\b/i},
+ {id:"innovation",label:"Innovation & collaboration",pattern:/\b(innovation|innovative|collaboration|partnerships?|entrepreneurship|startups?|incubat(?:or|ion))\b/i,projects:["colab","designxdm","micro04","bloodhound"],anchors:["archive-e83b3cea","micro04-1","designxdm.oui","bloodhound-press","colab.adoption","featured-91ab6e1c","designxdm.nvidia","colab.partners"],match:/\b(innovation|innovative|collaboration|partnerships?|incubator|programme support|concepts?|adoption|mobility)\b/i},
+ {id:"film",label:"Film & storytelling",pattern:/\b(documentar(?:y|ies)|filmmaking|films?|videos?|storytelling|eitb|bbc)\b/i,projects:["geely","field","showreel","lynk"],anchors:["geely-designer-film","geely-brand-film","field-film-1","field-film-2","field-film-3","lynk.supplierfilms","field.credits"],match:/\b(documentar(?:y|ies)|films?|videos?|storytelling|eitb|bbc|recording)\b/i}
+];
+export function themeFor(query){const q=query.trim();if(!q||/\b(exclude|without|not)\b/i.test(q))return null;const matches=themes.filter(t=>t.pattern.test(q));return matches.length===1?matches[0]:null;}
+export function curateTheme(theme,tiles,describe,query=""){
+ const seen=new Set(),out=[];const add=t=>{if(t&&!seen.has(t.id)){seen.add(t.id);out.push(t)}};
+ const words=(query.toLowerCase().match(/[a-z]{3,}/g)||[]);
+ const eligible=tiles.filter(t=>theme.projects.includes(t.project)&&(theme.anchors.includes(t.id)||theme.match.test(describe(t))));
+ const score=t=>words.reduce((sum,w)=>sum+Number(describe(t).toLowerCase().includes(w)),0);
+ const anchors=theme.anchors.map(id=>eligible.find(t=>t.id===id)).filter(Boolean);
+ // Keep explicit requests such as voice and tone ahead of general agency anchors.
+ if(/\b(voice|tone|copywriting|public relations|pr)\b/i.test(query))for(const t of eligible.filter(t=>t.id.startsWith("lynk-voice-")).slice(0,3))add(t);
+ for(const t of anchors)add(t);
+ for(const t of eligible.sort((a,b)=>score(b)-score(a)))add(t);
+ return out;
+}

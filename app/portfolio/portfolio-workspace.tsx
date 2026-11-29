@@ -1,4 +1,5 @@
 "use client";
+import {themeFor,curateTheme} from "./theme-engine.mjs";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import Image from "next/image";
 import {motion,AnimatePresence,useReducedMotion} from "framer-motion";
@@ -101,7 +102,9 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const geelyFilmIntent=/\b(geely|car designer|brand video|creative director|creative direction|automotive documentary|automotive film|film production)\b/i.test(latestIntent)&&! /\b(exclude|without|not)\b/i.test(latestIntent);
  const photoIntent=/\b(photography|photoshoots?|photo shoots?|photo production|car photography|catalogues?|catalogs?|automotive exhibitions?|production shoot)\b/i.test(latestIntent)&&! /\b(exclude|without|not|geely|documentary|field recordings)\b/i.test(latestIntent);
  const ranked=brandMaterialsIntent?Array.from(new Set(["lynk",...baseRanked])):photoIntent?Array.from(new Set(["lynk",...baseRanked])):geelyFilmIntent?Array.from(new Set(["geely",...baseRanked])):supplierIntent?Array.from(new Set(["lynk","bloodhound","colab",...baseRanked])):bloodIntent?Array.from(new Set(["bloodhound",...baseRanked,"lynk","colab"])):documentaryIntent?Array.from(new Set(["field","geely",...baseRanked])):mobilityIntent?Array.from(new Set(["micro04","lynk","colab",...baseRanked])):gamingIntent?Array.from(new Set(["eldernight","flightfee",...baseRanked])):designIntent?["lynk","micro04","colab","designxdm","research"]:baseRanked;
- const priority=pair.length===2?[...pair,...suggestConcepts(pair)]:focus?[focus,...suggestConcepts([focus])]:ranked;
+ const theme=themeFor(latestIntent);
+ const thematicBoard=theme&&!focus&&!pair.length&&!explorationAnchor?theme:null;
+ const priority=pair.length===2?[...pair,...suggestConcepts(pair)]:focus?[focus,...suggestConcepts([focus])]:thematicBoard?[...thematicBoard.projects,...ranked.filter(id=>!thematicBoard.projects.includes(id))]:ranked;
  const pairCandidates=pair.length===2?candidatesFor(pair):[];
  const pairConnection=pairCandidates.find(c=>c.key===pairKey)||pairCandidates[0];
  const primaryIds=pair.length===2?Array.from(new Set([...pair,...(pairConnection?.bridge?[pairConnection.bridge]:[])])):priority.slice(0,5);
@@ -203,7 +206,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   for(const t of minimal.filter(t=>t.project===anchorProject||relatedIds.includes(t.project)))put(t);
   for(const t of own)put(t);
  }
- const poolForComposition=pair.length===2?connectedTiles:focus?uniqueFocused:contextualTiles.length?contextualTiles:moreEvidence?expandedTiles:minimal;
+ const themedTiles=thematicBoard?curateTheme(thematicBoard,thematicBoard.projects.filter(id=>!!getProject(id)).flatMap(id=>tilesFor(getProject(id)!,availableImages)),t=>[t.label,t.tags,t.fact?getFact(t.fact)?.text:""].filter(Boolean).join(" "),latestIntent):[];
+ const poolForComposition=themedTiles.length?themedTiles:pair.length===2?connectedTiles:focus?uniqueFocused:contextualTiles.length?contextualTiles:moreEvidence?expandedTiles:minimal;
  // Avoid filling every cell simply because another fragment exists. Keep deliberate anchors and distinct evidence.
  const concise:Tile[]=[];
  const counts=new Map<string,number>();
@@ -211,12 +215,12 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   if(concise.length>=limit)break;
   const count=counts.get(t.project)||0;
   const isVisual=t.kind==="image"||t.kind==="video";
-  const max=focus|| (brandMaterialsIntent&&t.project==="lynk"&&!pair.length)?limit:profile.style==="cinematic"&&t.project===primaryIds[0]?4:3;
+  const max=themedTiles.length?limit:focus|| (brandMaterialsIntent&&t.project==="lynk"&&!pair.length)?limit:profile.style==="cinematic"&&t.project===primaryIds[0]?4:3;
   if(count>=max&&t.id!==selected)continue;
   if(!isVisual&&concise.filter(x=>x.kind==="evidence"||x.kind==="text").length>=2&&t.id!==selected&&!pair.includes(t.project))continue;
   concise.push(t);counts.set(t.project,count+1);
  }
- const all=moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
+ const all=themedTiles.length?(moreEvidence?themedTiles.slice(0,60):concise):moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
  const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
  const candidates=pairCandidates;
  const connection=pairConnection;
@@ -305,7 +309,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  {brief&&<motion.div initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.35}} className="relative flex min-h-0 flex-1 gap-4 px-5 pb-4 pt-3 sm:px-8 lg:gap-7 lg:px-12">
  <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
   <div className="shrink-0 pb-3 pt-1">
-   <div className="flex items-center justify-between gap-3"><motion.p key={pair.length===2?pairKey||pair.join(":"):brief} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} className="pe-exploration truncate text-[10px] uppercase tracking-[.18em]" title={brief}>{pair.length===2?(connection?.label||"Comparing selected work"):("Exploring: "+brief.split("\nRefinement: ").slice(-1)[0])}</motion.p><AnimatePresence>{(busy||pairBusy)&&<motion.span role="status" initial={reduced?false:{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="pe-live-status shrink-0">{pairBusy?"Connecting evidence":"Curating work"}</motion.span>}</AnimatePresence></div>
+   <div className="flex items-center justify-between gap-3"><motion.p key={pair.length===2?pairKey||pair.join(":"):brief} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} className="pe-exploration truncate text-[10px] uppercase tracking-[.18em]" title={brief}>{pair.length===2?(connection?.label||"Comparing selected work"):("Exploring: "+(thematicBoard?.label||brief.split("\nRefinement: ").slice(-1)[0]))}</motion.p><AnimatePresence>{(busy||pairBusy)&&<motion.span role="status" initial={reduced?false:{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="pe-live-status shrink-0">{pairBusy?"Connecting evidence":"Curating work"}</motion.span>}</AnimatePresence></div>
    
   </div>
   <AnimatePresence>{insight&&!compareMode&&!pair.length&&!focus&&<motion.div key={insight.id+":"+insight.next} initial={reduced?false:{opacity:0,y:-5}} animate={{opacity:1,y:0}} exit={{opacity:0}} className="pe-discovery"><div className="min-w-0"><p className="pe-discovery-label">A direction emerging</p><p className="pe-discovery-title">{insight.label}</p></div><button className="pe-discovery-action" title={insight.reason} onClick={()=>void connect(insight.anchor,insight.next)}>Explore {getProject(insight.next)?.title} ↗</button><button className={soft+" shrink-0"} aria-label="Dismiss suggested direction" onClick={()=>setDismissedInsight(insight.id+":"+insight.next)}>×</button></motion.div>}</AnimatePresence>
