@@ -77,3 +77,13 @@
 .pe-root .pe-fragment-arrow{transition:transform .25s ease}
 .pe-root .pe-tile:hover .pe-fragment-arrow{transform:translate(3px,-3px)}
 @media(prefers-reduced-motion:reduce){.pe-root .pe-image,.pe-root .pe-fragment-arrow{transition:none!important;transform:none!important}.pe-root .pe-processing:after,.pe-root .pe-live-status:before{animation:none!important}}
+
+/* A quieter exhibition: a distinct anchor, thin relationship lines and editorial image rhythm. */
+.pe-root .pe-anchor{box-shadow:0 0 0 2px #94c923;outline:3px solid #fff;outline-offset:1px}
+.pe-root .pe-media:hover{box-shadow:0 5px 22px #14171412}
+.pe-root .pe-image-reveal{background:#e5f1d4}
+.pe-root .pe-tile .pe-kicker{font-size:10px;letter-spacing:.16em}
+.pe-root .pe-hero-proof .pe-metric{font-size:clamp(34px,3.8vw,62px)}
+.pe-root .pe-primary{transition:background .2s,transform .2s}
+.pe-root .pe-primary:active{transform:scale(.985)}
+@media(prefers-reduced-motion:reduce){.pe-root .pe-primary{transition:none;transform:none}}
