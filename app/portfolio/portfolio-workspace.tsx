@@ -5,7 +5,7 @@ import {motion,AnimatePresence,useReducedMotion} from "framer-motion";
 import {projects,getProject,related,planIntent,type Project} from "./intent-engine.mjs";
 import {getFact,projectFacts,localNarrative,validateNarrative,type Narrative} from "./narrative-engine.mjs";
 import ProjectMedia,{hasVisual} from "./project-media";
-import {candidatesFor,suggestConcepts,interpretExploration} from "./canvas-engine.mjs";
+import {candidatesFor,suggestConcepts,interpretExploration,compositionProfile} from "./canvas-engine.mjs";
 import "./portfolio-editorial.css";
 import {workLinks} from "./portfolio-links";
 type Tile={id:string;project:string;src?:string;video?:string;label:string;kind:"image"|"video"|"text"|"evidence";fact?:string;tags?:string};
@@ -153,7 +153,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   if(proof)focusedSelection.push(proof);
   focusedSelection.push(...orderedMedia.slice(gamingFocus?2:3),...focusedProof.filter(t=>t.id!==proof?.id),...focusedTiles.filter(t=>t.kind==="text"));
  }
- const limit=fit.width>=850?9:fit.width>=480?6:4;
+ const profile=compositionProfile(latestIntent,pair.length===2?pair:focus?[focus]:primaryIds,!!focus||pair.length===2);
+ const limit=fit.width>=850?profile.limit:fit.width>=480?5:4;
  const uniqueFocused=Array.from(new Map(focusedSelection.map(t=>[t.id,t])).values());
  const connectedTiles:Tile[]=[];
  if(pair.length===2){
@@ -192,7 +193,20 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   for(const t of minimal.filter(t=>t.project===anchorProject||relatedIds.includes(t.project)))put(t);
   for(const t of own)put(t);
  }
- const all=pair.length===2?connectedTiles.slice(0,moreEvidence?connectedTiles.length:limit):focus?uniqueFocused.slice(0,moreEvidence?uniqueFocused.length:limit):contextualTiles.length?contextualTiles.slice(0,moreEvidence?contextualTiles.length:Math.min(limit,7)):moreEvidence?expandedTiles.slice(0,24):minimal.slice(0,limit);
+ const poolForComposition=pair.length===2?connectedTiles:focus?uniqueFocused:contextualTiles.length?contextualTiles:moreEvidence?expandedTiles:minimal;
+ // Avoid filling every cell simply because another fragment exists. Keep deliberate anchors and distinct evidence.
+ const concise:Tile[]=[];
+ const counts=new Map<string,number>();
+ for(const t of poolForComposition){
+  if(concise.length>=limit)break;
+  const count=counts.get(t.project)||0;
+  const isVisual=t.kind==="image"||t.kind==="video";
+  const max=focus?limit:profile.style==="cinematic"&&t.project===primaryIds[0]?4:3;
+  if(count>=max&&t.id!==selected)continue;
+  if(!isVisual&&concise.filter(x=>x.kind==="evidence"||x.kind==="text").length>=2&&t.id!==selected&&!pair.includes(t.project))continue;
+  concise.push(t);counts.set(t.project,count+1);
+ }
+ const all=moreEvidence?poolForComposition.slice(0,24):concise;
  const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
  const candidates=pairCandidates;
  const connection=pairConnection;
@@ -251,11 +265,18 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function toggleSave(id:string){setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);}
  const columns=fit.width<480?2:fit.width<850?3:4;
  const canvasScale=zoom/100;
- const spanFor=(t:Tile,i:number)=>columns>2&&((i===0&&(t.kind==="image"||t.kind==="video"))||(columns===4&&i===3&&t.kind==="image"&&all.length>=6)||(moreEvidence&&t.label.length>36))?2:1;
+ const spanFor=(t:Tile,i:number)=>{
+  if(columns<=2)return 1;
+  const visual=t.kind==="image"||t.kind==="video";
+  if(i===0&&visual)return profile.style==="cinematic"&&columns===4&&!panel&&pair.length!==2?3:2;
+  if(profile.style==="research"&&!visual&&t.label.length>25)return 2;
+  if(profile.style==="workshop"&&visual&&i===3&&columns===4)return 2;
+  return moreEvidence&&t.label.length>36?2:1;
+ };
  let rows=1,occupied=0;
  all.forEach((t,i)=>{const span=spanFor(t,i);if(occupied+span>columns){rows++;occupied=0;}occupied+=span;});
- const tileHeight=fit.height>100&&zoom===100&&!moreEvidence?Math.max(120,Math.floor((fit.height-20-(rows-1)*14)/rows)):180;
- return <div className={"pe-root "+(brief?"pe-curated ":"")+"flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#ffffff] text-[#171b16]"} style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
+ const tileHeight=fit.height>100&&zoom===100&&!moreEvidence?Math.max(135,Math.min(profile.style==="cinematic"?360:290,Math.floor((fit.height-24-(rows-1)*16)/rows))):180;
+ return <div className={"pe-root "+(brief?"pe-curated pe-"+profile.style+" ":"")+"flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#ffffff] text-[#171b16]"} style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
  <div className="flex min-h-0 flex-1 flex-col">
  <motion.header layout={!reduced} transition={{layout:{type:"spring",stiffness:210,damping:30}}} className={brief?"shrink-0 px-5 pt-4 pb-2 sm:px-8 lg:px-12":"flex flex-1 flex-col items-center justify-center px-6 py-8"}>
   <div className={brief?"flex w-full items-center justify-between gap-3":"w-full max-w-[680px]"}>
@@ -281,7 +302,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   <div ref={attachCanvas} className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-sm" aria-label="Adaptive visual portfolio canvas">
    <motion.div ref={board} layout={!reduced} transition={{layout:{type:"spring",stiffness:210,damping:30}}} className="pe-grid relative mx-auto grid min-h-full content-start items-stretch gap-3 pb-3 pt-1 sm:gap-3.5" style={{gridTemplateColumns:"repeat("+columns+", minmax(0,1fr))",width:canvasScale*100+"%",minWidth:columns*78+"px"}}>
     <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden="true">{lines.map(l=><motion.path key={l.id} d={"M "+l.x1+" "+l.y1+" C "+l.x1+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+l.y2} fill="none" stroke="#79a900" strokeWidth="1.2" initial={reduced?false:{pathLength:0,opacity:0}} animate={{pathLength:1,opacity:.48}} transition={{duration:reduced?0:.5}}/>)}</svg>
-    <AnimatePresence mode="popLayout" initial={true}>{all.map((t,i)=>{const p=getProject(t.project)!;const active=selected===t.id||pair.includes(t.project);const connected=links.some(r=>r.id===t.project);const featured=spanFor(t,i)>1;const isMedia=t.kind==="image"||t.kind==="video";return <motion.button ref={el=>{tileRefs.current[t.id]=el;}} layout={!reduced} key={t.id} initial={reduced?false:{opacity:0,scale:.97,y:20}} animate={{y:0,opacity:pair.length===2&&!pair.includes(t.project)&&t.project!==connection?.bridge?0.78:1,scale:1}} exit={reduced?{opacity:0}:{opacity:0,scale:.96,y:-8}} whileTap={reduced?undefined:{scale:.985}} transition={{layout:{type:"spring",stiffness:220,damping:29},opacity:{duration:reduced?0:.3,delay:reduced?0:Math.min(i*.065,.32)},y:{duration:reduced?0:.45,delay:reduced?0:Math.min(i*.065,.32)},scale:{duration:reduced?0:.3}}} onClick={e=>selectTile(t,e.shiftKey)} onDoubleClick={()=>enterFocus(t.project)} aria-label={p.title+": "+t.label} aria-pressed={active} className={"pe-tile "+(t.id===explorationAnchor?"pe-anchor ":"")+"group relative min-w-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#416000] "+(active?"pe-active ":"")+(t.id===heroProof?"pe-hero-proof ":"")+(isMedia?"pe-media":"")} style={{gridColumn:featured?"span 2":"span 1"}}><div className={"relative rounded-md "+(isMedia?"overflow-hidden bg-[#f2f4ef]":"")} style={{minHeight:tileHeight,height:isMedia?tileHeight:"100%"}}><TileContent key={t.id} tile={t} p={p}/>{isMedia&&!reduced&&<motion.span aria-hidden="true" className="pe-image-reveal" initial={{scaleX:1}} animate={{scaleX:0}} transition={{duration:.65,delay:Math.min(i*.065,.32),ease:[.22,1,.36,1]}}/>}{connected&&!active&&tab==="selection"&&pair.length!==2&&<span className="absolute right-2 top-2 rounded-full bg-[#ffffff]/90 px-1.5 text-[11px] text-[#79a900]" aria-label="Connected project">✦</span>}{pair.includes(t.project)&&<span className="absolute left-1.5 top-1.5 rounded-full bg-[#416000] px-2 py-1 text-[9px] text-white">{pair.indexOf(t.project)+1}</span>}{t.video&&<span className="absolute inset-0 flex items-center justify-center text-2xl text-white">▶</span>}{isMedia&&<span className="absolute bottom-0 left-0 right-0 bg-[#171b16]/60 px-3 py-2 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{p.title} · {t.label}</span>}</div></motion.button>;})}</AnimatePresence>
+    <AnimatePresence mode="popLayout" initial={true}>{all.map((t,i)=>{const p=getProject(t.project)!;const active=selected===t.id||pair.includes(t.project);const connected=links.some(r=>r.id===t.project);const featured=spanFor(t,i)>1;const isMedia=t.kind==="image"||t.kind==="video";return <motion.button ref={el=>{tileRefs.current[t.id]=el;}} layout={!reduced} key={t.id} initial={reduced?false:{opacity:0,scale:.97,y:20}} animate={{y:0,opacity:pair.length===2&&!pair.includes(t.project)&&t.project!==connection?.bridge?0.78:1,scale:1}} exit={reduced?{opacity:0}:{opacity:0,scale:.96,y:-8}} whileTap={reduced?undefined:{scale:.985}} transition={{layout:{type:"spring",stiffness:220,damping:29},opacity:{duration:reduced?0:.3,delay:reduced?0:Math.min(i*.065,.32)},y:{duration:reduced?0:.45,delay:reduced?0:Math.min(i*.065,.32)},scale:{duration:reduced?0:.3}}} onClick={e=>selectTile(t,e.shiftKey)} onDoubleClick={()=>enterFocus(t.project)} aria-label={p.title+": "+t.label} aria-pressed={active} className={"pe-tile "+(i===0?"pe-lead ":"")+(t.id===explorationAnchor?"pe-anchor ":"")+"group relative min-w-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#416000] "+(active?"pe-active ":"")+(t.id===heroProof?"pe-hero-proof ":"")+(isMedia?"pe-media":"")} style={{gridColumn:featured?"span 2":"span 1"}}><div className={"relative rounded-md "+(isMedia?"overflow-hidden bg-[#f2f4ef]":"")} style={{minHeight:tileHeight,height:isMedia?tileHeight:"100%"}}><TileContent key={t.id} tile={t} p={p}/>{isMedia&&!reduced&&<motion.span aria-hidden="true" className="pe-image-reveal" initial={profile.style==="pixel"?{scaleY:1}:{scaleX:1}} animate={profile.style==="pixel"?{scaleY:0}:{scaleX:0}} transition={{duration:profile.style==="pixel"?.24:.65,delay:Math.min(i*.065,.32),ease:profile.style==="pixel"?"linear":[.22,1,.36,1]}}/>}{connected&&!active&&tab==="selection"&&pair.length!==2&&<span className="absolute right-2 top-2 rounded-full bg-[#ffffff]/90 px-1.5 text-[11px] text-[#79a900]" aria-label="Connected project">✦</span>}{pair.includes(t.project)&&<span className="absolute left-1.5 top-1.5 rounded-full bg-[#416000] px-2 py-1 text-[9px] text-white">{pair.indexOf(t.project)+1}</span>}{t.video&&<span className="absolute inset-0 flex items-center justify-center text-2xl text-white">▶</span>}{isMedia&&<span className="absolute bottom-0 left-0 right-0 bg-[#171b16]/60 px-3 py-2 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{p.title} · {t.label}</span>}</div></motion.button>;})}</AnimatePresence>
    </motion.div>
 
   </div>

@@ -54,3 +54,17 @@ export function interpretExploration(query,events){
  const connection=candidatesFor([anchor,next])[0];
  return {id:top.lens.id,label:top.lens.label,anchor,next,reason:connection.reason,connection:connection.label};
 }
+
+// Editorial composition is based on the actual evidence being presented.
+export function compositionProfile(query,ids=[],focused=false){
+ const q=query.toLowerCase();
+ const themes=[
+ ["cinematic",["lynk","micro04","geely"],/\b(automotive|design|brand|mobility|photography|film|campaign)\b/],
+ ["pixel",["eldernight","flightfee"],/\b(gaming|games?|pixel|eldernight|flight fee)\b/],
+ ["workshop",["unblank","colab"],/\b(education|school|coding|robotics|workshops?|students|learning)\b/],
+ ["research",["research","reports","field","designxdm"],/\b(research|academic|science|publication|culture|ai|evidence)\b/]
+ ];
+ const ranks=themes.map(([id,projects,pattern])=>({id,score:ids.filter(p=>projects.includes(p)).length*3+(pattern.test(q)?2:0)+(projects.includes(ids[0])?4:0)})).sort((a,b)=>b.score-a.score);
+ const style=ranks[0].score?ranks[0].id:"neutral";
+ return {style,limit:focused?6:style==="cinematic"?7:6};
+}
