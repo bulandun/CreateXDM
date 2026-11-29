@@ -103,6 +103,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const geelyFilmIntent=/\b(geely|car designer|brand video|creative director|creative direction|automotive documentary|automotive film|film production)\b/i.test(latestIntent)&&! /\b(exclude|without|not)\b/i.test(latestIntent);
  const photoIntent=/\b(photography|photoshoots?|photo shoots?|photo production|car photography|catalogues?|catalogs?|automotive exhibitions?|production shoot)\b/i.test(latestIntent)&&! /\b(exclude|without|not|geely|documentary|field recordings)\b/i.test(latestIntent);
  const ranked=brandMaterialsIntent?Array.from(new Set(["lynk",...baseRanked])):photoIntent?Array.from(new Set(["lynk",...baseRanked])):geelyFilmIntent?Array.from(new Set(["geely",...baseRanked])):supplierIntent?Array.from(new Set(["lynk","bloodhound","colab",...baseRanked])):bloodIntent?Array.from(new Set(["bloodhound",...baseRanked,"lynk","colab"])):documentaryIntent?Array.from(new Set(["field","geely",...baseRanked])):mobilityIntent?Array.from(new Set(["micro04","lynk","colab",...baseRanked])):gamingIntent?Array.from(new Set(["eldernight","flightfee",...baseRanked])):designIntent?["lynk","micro04","colab","designxdm","research"]:baseRanked;
+ const appIntent=/\b(apps?|applications?|digital products?|app design|mobile apps?)\b/i.test(latestIntent)&&!/\b(exclude|without|not)\b/i.test(latestIntent);
  const theme=themeFor(latestIntent);
  const thematicBoard=theme&&!focus&&!pair.length&&!explorationAnchor?theme:null;
  const priority=pair.length===2?[...pair,...suggestConcepts(pair)]:focus?[focus,...suggestConcepts([focus])]:thematicBoard?[...thematicBoard.projects,...ranked.filter(id=>!thematicBoard.projects.includes(id))]:ranked;
@@ -208,7 +209,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   for(const t of own)put(t);
  }
  const themedTiles=thematicBoard?curateTheme(thematicBoard,thematicBoard.projects.filter(id=>!!getProject(id)).flatMap(id=>tilesFor(getProject(id)!,availableImages)),t=>[t.label,t.tags,t.fact?getFact(t.fact)?.text:""].filter(Boolean).join(" "),latestIntent):[];
- const poolForComposition=themedTiles.length?themedTiles:pair.length===2?connectedTiles:focus?uniqueFocused:contextualTiles.length?contextualTiles:moreEvidence?expandedTiles:minimal;
+ const appTiles=appIntent&&!focus&&!pair.length&&!explorationAnchor?Array.from(new Map([...(gallery.urbanx||[]).filter(t=>["urbanx-03","urbanx-05","urbanx-07"].includes(t.id)),...themedTiles.filter(t=>t.project!=="urbanx"),...(gallery.urbanx||[])].map(t=>[t.id,t])).values()):[];
+ const poolForComposition=appTiles.length?appTiles:themedTiles.length?themedTiles:pair.length===2?connectedTiles:focus?uniqueFocused:contextualTiles.length?contextualTiles:moreEvidence?expandedTiles:minimal;
  // Avoid filling every cell simply because another fragment exists. Keep deliberate anchors and distinct evidence.
  const concise:Tile[]=[];
  const counts=new Map<string,number>();
@@ -216,13 +218,13 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   if(concise.length>=limit)break;
   const count=counts.get(t.project)||0;
   const isVisual=t.kind==="image"||t.kind==="video";
-  const max=themedTiles.length?limit:focus|| (brandMaterialsIntent&&t.project==="lynk"&&!pair.length)?limit:profile.style==="cinematic"&&t.project===primaryIds[0]?4:3;
+  const max=appTiles.length||themedTiles.length?limit:focus|| (brandMaterialsIntent&&t.project==="lynk"&&!pair.length)?limit:profile.style==="cinematic"&&t.project===primaryIds[0]?4:3;
   if(count>=max&&t.id!==selected)continue;
   if(!isVisual&&concise.filter(x=>x.kind==="evidence"||x.kind==="text").length>=2&&t.id!==selected&&!pair.includes(t.project))continue;
   concise.push(t);counts.set(t.project,count+1);
  }
  const documentPrefix=/\bpackaging\b/i.test(latestIntent)?"lynk-packaging-":/\b(studio photography|shooting guidelines|lighting)\b/i.test(latestIntent)?"lynk-studio-":selected?.startsWith("lynk-packaging-")?"lynk-packaging-":selected?.startsWith("lynk-studio-")?"lynk-studio-":null;
- const all=moreEvidence&&documentPrefix&&!pair.length?Array.from(new Map([...poolForComposition.filter(t=>t.id.startsWith(documentPrefix)),...(gallery.lynk||[]).filter(t=>t.id.startsWith(documentPrefix)),...poolForComposition.filter(t=>t.fact===(documentPrefix==="lynk-studio-"?"lynk.studio":"lynk.packaging")&&!t.src)].map(t=>[t.id,t])).values()):themedTiles.length?(moreEvidence?themedTiles.slice(0,60):concise):moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
+ const all=appTiles.length?(moreEvidence?appTiles:concise):moreEvidence&&documentPrefix&&!pair.length?Array.from(new Map([...poolForComposition.filter(t=>t.id.startsWith(documentPrefix)),...(gallery.lynk||[]).filter(t=>t.id.startsWith(documentPrefix)),...poolForComposition.filter(t=>t.fact===(documentPrefix==="lynk-studio-"?"lynk.studio":"lynk.packaging")&&!t.src)].map(t=>[t.id,t])).values()):themedTiles.length?(moreEvidence?themedTiles.slice(0,60):concise):moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
  const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
  const candidates=pairCandidates;
  const connection=pairConnection;
