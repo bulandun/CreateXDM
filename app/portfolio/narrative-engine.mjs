@@ -2,6 +2,7 @@ import {projects,planIntent,getProject} from "./intent-engine.mjs";
 export const fields=["overview","process","evidence","tech"];
 export const formats=["editorial","visual","evidence"];
 const additional=[
+["colab","codingrobotics","Coding and robotics for children","As part of Co:lab at Lynk & Co, we developed an educational project introducing children to coding and robotics through hands-on learning. Children explored programming concepts and practical robotics activities, connecting technology, creativity and problem-solving."],
 ["flightfee","press","Featured on Popbitch","The creator reports that Flight Fee Dodger was featured on Popbitch. The original feature link has not yet been verified."],
 ["designxdm","oui","Oxford University Innovation","DesignXDM is supported by Oxford University Innovation through its incubator programme, supporting the development of a creative technology venture."],
 ["designxdm","nvidia","NVIDIA Inception","DesignXDM received NVIDIA Inception programme support for its creative AI venture."],
