@@ -132,6 +132,7 @@ export const projects=[
       "co-creation"
     ]
   },
+  {"id":"bloodhound","title":"Bloodhound SSC","kind":"International brand collaboration · Engineering innovation","headline":"Connecting engineering ambition with human stories.","overview":"Geely's collaboration with Bloodhound SSC, the British land-speed-record project.","process":"Brand storytelling associated with the partnership, including stories of San communities in southern Africa, according to supplied career records.","evidence":"Geely's lead sponsorship announced in September 2016 and reported by Top Gear.","tech":"International brand collaboration, documentary storytelling and engineering communication.","tags":["design","technology","innovation"],"terms":["bloodhound","geely","land speed","engineering","innovation","collaboration","sponsorship"]},
   {
     "id": "geely",
     "title": "Geely documentaries",
@@ -443,6 +444,9 @@ export const intentions=[
   }
 ];
 export const connections=[
+ ["bloodhound","geely","Engineering through human stories","The partnership and documentary practice connect engineering ambition with human storytelling."],
+ ["bloodhound","lynk","International brand collaboration","Both illustrate automotive brand communication through international partnerships."],
+ ["bloodhound","micro04","Different scales of mobility innovation","The projects explore distinct forms of mobility innovation, from record ambitions to everyday transport."],
  ["lynk","micro04","Brand collaboration","04 Micro Mobility extends the brand into alternative mobility."],
  ["colab","micro04","Mobility innovation","Both explore innovation beyond conventional automotive products."],
  ["eldernight","flightfee","Independent games","Both are independent interactive creative projects."],

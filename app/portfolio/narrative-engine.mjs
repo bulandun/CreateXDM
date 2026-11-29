@@ -2,6 +2,10 @@ import {projects,planIntent,getProject} from "./intent-engine.mjs";
 export const fields=["overview","process","evidence","tech"];
 export const formats=["editorial","visual","evidence"];
 const additional=[
+["lynk","supplierfilms","Shanghai launch films · Green Tea Visions","Green Tea Visions worked on behalf of Fitch London on two of four brand films for the 2017 Shanghai Auto Show China launch, producing widescreen adaptations, translated on-screen content and display animation. Supplier credits belong to the production team."],
+["lynk","suppliermerch","Shanghai launch · Whattodo × Fitch","Whattodo and Fitch developed launch merchandise, including individually decorated scale cars, uniforms and branded show materials. This is supplier case-study evidence, not a claim of personal authorship."],
+["lynk","dezeen","Dezeen · brand context","Supplied reference to a Dezeen interview about Lynk & Co's subscription service and Alain Visser; article contents not independently verified."],
+["bloodhound","partnership","Geely × Bloodhound SSC","Top Gear reported on 26 September 2016 that Geely became lead sponsor of the British land-speed-record project. The portfolio owner's role in brand storytelling is based on supplied career records, not the press article."],
 ["lynk","sportcollab","Sports brand collaboration","Lynk & Co brand collaboration in speed skating, illustrated by original sports-event imagery."],
 ["micro04","collaboration","04 Micro Mobility","An innovative sustainable mobility brand collaboration featuring branded bicycles and an electric scooter."],
 ["colab","codingrobotics","Coding and robotics for children","As part of Co:lab at Lynk & Co, we developed an educational project introducing children to coding and robotics through hands-on learning. Children explored programming concepts and practical robotics activities, connecting technology, creativity and problem-solving."],
