@@ -97,7 +97,7 @@ export const projects=[
       "design",
       "technology"
     ],
-    "terms": [
+    "terms": ["production photography","photoshoot","photo shoot","automotive photography","car photography","catalogue","catalog","01 02 03","Shanghai production shoot",
       "lynk",
       "automotive",
       "brand",
