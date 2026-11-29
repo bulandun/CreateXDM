@@ -2,6 +2,7 @@ import {projects,planIntent,getProject} from "./intent-engine.mjs";
 export const fields=["overview","process","evidence","tech"];
 export const formats=["editorial","visual","evidence"];
 const additional=[
+["flightfee","press","Featured on Popbitch","The creator reports that Flight Fee Dodger was featured on Popbitch. The original feature link has not yet been verified."],
 ["designxdm","oui","Oxford University Innovation","DesignXDM is supported by Oxford University Innovation through its incubator programme, supporting the development of a creative technology venture."],
 ["designxdm","nvidia","NVIDIA Inception","DesignXDM received NVIDIA Inception programme support for its creative AI venture."],
 ["designxdm","google","Google for Startups","DesignXDM received Google for Startups programme support for its creative technology development."],
@@ -184,7 +185,7 @@ const terms=[
  {test:/\b(education|students?|learning|school|universit(?:y|ies)|teaching|workshops?)\b/i,title:"Learning through creative practice",ids:["unblank","colab","designxdm"],heading:"Turning ideas into learning experiences"},
  {test:/\b(culture|heritage|cultural|music|sound|documentar(?:y|ies)|film|storytelling)\b/i,title:"Stories, culture and creative practice",ids:["field","geely","showreel"],heading:"Finding meaning through storytelling"},
  {test:/\b(b2b|enterprise|cloud|technical|business|sustainability)\b/i,title:"Making complex ideas meaningful",ids:["reports","showreel","colab"],heading:"Communicating complex subjects"},
- {test:/\b(games?|gaming|experimental|interactive|interfaces?|ux|ui|prototype|pixel)\b/i,title:"Exploring what comes next",ids:["eldernight","research","designxdm"],heading:"Experimentation as a creative method"}
+ {test:/\b(games?|gaming|experimental|interactive|interfaces?|ux|ui|prototype|pixel)\b/i,title:"Exploring what comes next",ids:["eldernight","flightfee","research","designxdm"],heading:"Experimentation as a creative method"}
 ];
 // Interpret the latest instruction first. Earlier requests are context, not permanent filters.
 const stopwords=new Set("a an the and or of to in for with on at by from is are be as it its this that i me my your you how what show tell about some more less only please want looking need someone experience work project projects portfolio further can could would have has".split(" "));

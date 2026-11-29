@@ -82,6 +82,7 @@ export const projects=[
       "creative coding"
     ]
   },
+  {"id":"flightfee","title":"Flight Fee Dodger","kind":"Independent gaming · Web experience","headline":"Play with an everyday frustration.","overview":"An independent web game, Flight Fee Dodger.","process":"An example of independent interactive creative work.","evidence":"Featured on Popbitch, according to the creator.","tech":"Browser-based interactive experience.","href":"https://www.flightfeedodger.com","tags":["experiment","technology","design"],"terms":["flight fee dodger","flightfeedodger","game","games","gaming","popbitch","browser game"]},
   {
     "id": "lynk",
     "title": "Lynk & Co",
@@ -441,6 +442,7 @@ export const intentions=[
   }
 ];
 export const connections=[
+ ["eldernight","flightfee","Independent games","Both are independent interactive creative projects."],
   [
     "designxdm",
     "unblank",

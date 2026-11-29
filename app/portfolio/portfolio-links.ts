@@ -3,7 +3,8 @@ export type WorkLink={label:string;url:string;kind:"work"|"context"};
 const projectLinks:Record<string,WorkLink[]> = {
  designxdm:[{label:"designxdm.com",url:"https://www.designxdm.com",kind:"work"},{label:"Oxford University Innovation",url:"https://innovation.ox.ac.uk/",kind:"context"}],
  unblank:[{label:"View student work",url:"https://www.unblankthecanvas.com/#student-work",kind:"work"}],
- eldernight:[{label:"eldernight.com",url:"https://eldernight.com",kind:"work"}],
+ eldernight:[{label:"eldernight.com",url:"https://eldernight.com",kind:"work"},{label:"Play Flight Fee Dodger",url:"https://www.flightfeedodger.com",kind:"work"}],
+ flightfee:[{label:"Play Flight Fee Dodger",url:"https://www.flightfeedodger.com",kind:"work"},{label:"Explore Eldernight",url:"https://eldernight.com",kind:"work"},{label:"Popbitch — publication",url:"https://popbitch.com/",kind:"context"}],
  colab:[{label:"Co:lab — original innovation platform",url:"https://colab.lynkco.com.cn/",kind:"work"},{label:"Lynk & Co — English website",url:"https://www.lynkco.com/en",kind:"context"}],
  lynk:[{label:"Lynk & Co — English website",url:"https://www.lynkco.com/en",kind:"context"},{label:"Co:lab — innovation platform",url:"https://colab.lynkco.com.cn/",kind:"work"}],
  reports:[{label:"2021 sustainability report — UN Global Compact",url:"https://unglobalcompact.org/participation/report/cop/active/471449",kind:"work"},{label:"2022 sustainability report — Geely",url:"https://www.geely.com/en/news/2023/geely-holding-group-sustainability-report-2022",kind:"work"}],

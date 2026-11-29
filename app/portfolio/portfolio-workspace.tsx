@@ -10,7 +10,7 @@ import "./portfolio-editorial.css";
 import {workLinks} from "./portfolio-links";
 type Tile={id:string;project:string;src?:string;video?:string;label:string;kind:"image"|"video"|"text"|"evidence";fact?:string;tags?:string};
 const accent="#79a900";
-const evidenceTitles:Record<string,string>={designxdm:"50,000+ GPT uses",unblank:"35 students · 11 teams",eldernight:"Playable game prototypes",lynk:"Global 01 & 02 launches",colab:"Three concepts adopted",geely:"Six documentaries",reports:"Two global reports",field:"Music & film credits",showreel:"Production showreel",research:"Adaptive interface prototype"};
+const evidenceTitles:Record<string,string>={designxdm:"50,000+ GPT uses",unblank:"35 students · 11 teams",eldernight:"Playable game prototypes",flightfee:"Featured on Popbitch",lynk:"Global 01 & 02 launches",colab:"Three concepts adopted",geely:"Six documentaries",reports:"Two global reports",field:"Music & film credits",showreel:"Production showreel",research:"Adaptive interface prototype"};
 const soft="text-xs text-[#666d63] hover:text-[#416000] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]";
 const action="text-sm font-medium text-[#416000] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]";
 // Suggested questions are grounded in the existing portfolio, not personal profiles.
@@ -18,6 +18,7 @@ const inquiry:Record<string,string>={
  designxdm:"How do you use AI to support original creative thinking?",
  unblank:"How have you used creative technology in education?",
  eldernight:"What have you built through experimental creative coding?",
+ flightfee:"Explore Flight Fee Dodger and its media recognition.",
  lynk:"What is your experience leading international creative work?",
  colab:"How have you turned creative ideas into real products?",
  geely:"How have you told complex stories through film?",
@@ -54,7 +55,7 @@ function TileContent({tile,p}:{tile:Tile;p:Project}){
   <span className="pe-fragment-arrow" aria-hidden="true">↗</span>
  </div>;
 }
-const defaultIds=["designxdm","unblank","eldernight","showreel","lynk","colab","field","geely","reports","research"];
+const defaultIds=["designxdm","unblank","eldernight","flightfee","showreel","lynk","colab","field","geely","reports","research"];
 export default function PortfolioWorkspace({availableImages}:{availableImages:string[]}){
  const [draft,setDraft]=useState(""),[brief,setBrief]=useState(""),[narrative,setNarrative]=useState<Narrative|null>(null);
  const [selected,setSelected]=useState<string|null>(null),[tab,setTab]=useState<"selection"|"board">("board"),[panel,setPanel]=useState(false);
@@ -77,7 +78,9 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  useEffect(()=>()=>{seq.current++;request.current?.abort();pairSeq.current++;pairRequest.current?.abort();},[]);
  useEffect(()=>{if(!expanded)return;const close=(e:KeyboardEvent)=>{if(e.key==="Escape")setExpanded(false);};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close);},[expanded]);
  const narrativeIds=narrative?Array.from(new Set(narrative.chapters.flatMap(c=>c.facts.map(id=>getFact(id)?.project).filter((id):id is string=>!!id)))):[];
- const ranked=brief&&narrativeIds.length?narrativeIds:brief?planIntent("all",brief).ranked.map(d=>d.id):defaultIds;
+ const gamingIntent=/\b(games?|gaming|eldernight|flight fee dodger|flightfeedodger|popbitch|pixel art)\b/i.test(brief.split("\nRefinement: ").slice(-1)[0]||"");
+ const baseRanked=brief&&narrativeIds.length?narrativeIds:brief?planIntent("all",brief).ranked.map(d=>d.id):defaultIds;
+ const ranked=gamingIntent?Array.from(new Set(["eldernight","flightfee",...baseRanked])):baseRanked;
  const priority=pair.length===2?[...pair,...suggestConcepts(pair)]:focus?[focus,...suggestConcepts([focus])]:ranked;
  const primaryIds=priority.slice(0,pair.length===2?4:5);
  const ids=Array.from(new Set([...primaryIds,...saved,...revealed])).slice(0,10);
@@ -115,7 +118,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  for(const t of visualSelection)append(t);for(const t of compact)append(t);
  const expandedTiles=Array.from(new Map([...minimal,...compact,...groups.flatMap(g=>g)].map(t=>[t.id,t])).values());
  // A focused board prioritises depth within the selected project, not more unrelated projects.
- const focusedTiles=focus?tilesFor(getProject(focus)!,availableImages):[];
+ const gamingFocus=focus==="eldernight"||focus==="flightfee";
+ const focusedTiles=focus?(gamingFocus?[focus,focus==="eldernight"?"flightfee":"eldernight"]: [focus]).flatMap(id=>tilesFor(getProject(id)!,availableImages)):[];
  const focusedMedia=focusedTiles.filter(t=>t.kind==="image"||t.kind==="video");
  const focusedProof=focusedTiles.filter(t=>t.kind==="evidence");
  const focusedSelection:Tile[]=[];
@@ -124,12 +128,14 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   const orderedMedia=[...(selectedMedia?[selectedMedia]:[]),...focusedMedia.filter(t=>t.id!==selectedMedia?.id)];
   const selectedProof=focusedProof.find(t=>t.id===selected);
   const proof=selectedProof||focusedProof.find(t=>t.fact===leadFact)||focusedProof[0];
-  focusedSelection.push(...orderedMedia.slice(0,3));
+  focusedSelection.push(...orderedMedia.slice(0,gamingFocus?2:3));
+  if(gamingFocus){const press=focusedProof.find(t=>t.fact==="flightfee.press");if(press&&press.id!==proof?.id)focusedSelection.push(press);const playable=focusedTiles.find(t=>t.project==="flightfee"&&t.kind==="text");if(playable)focusedSelection.push(playable);}
   if(proof)focusedSelection.push(proof);
-  focusedSelection.push(...orderedMedia.slice(3),...focusedProof.filter(t=>t.id!==proof?.id),...focusedTiles.filter(t=>t.kind==="text"));
+  focusedSelection.push(...orderedMedia.slice(gamingFocus?2:3),...focusedProof.filter(t=>t.id!==proof?.id),...focusedTiles.filter(t=>t.kind==="text"));
  }
  const limit=fit.width>=850?9:fit.width>=480?6:4;
- const all=focus?focusedSelection.slice(0,moreEvidence?focusedSelection.length:limit):moreEvidence?expandedTiles.slice(0,24):minimal.slice(0,limit);
+ const uniqueFocused=Array.from(new Map(focusedSelection.map(t=>[t.id,t])).values());
+ const all=focus?uniqueFocused.slice(0,moreEvidence?uniqueFocused.length:limit):moreEvidence?expandedTiles.slice(0,24):minimal.slice(0,limit);
  const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
  const candidates=pair.length===2?candidatesFor(pair):[];
  const connection=candidates.find(c=>c.key===pairKey)||candidates[0];
