@@ -1,0 +1,45 @@
+name: Portfolio visual classification
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'public/portfolio/**'
+      - 'scripts/classify-portfolio.mjs'
+      - '.github/workflows/portfolio-classification.yml'
+  schedule:
+    - cron: '17 */6 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: portfolio-classification
+  cancel-in-progress: false
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Classify unindexed images
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLASSIFY_LIMIT: '40'
+        run: node scripts/classify-portfolio.mjs
+      - name: Save completed classifications
+        if: ${{ !cancelled() }}
+        run: |
+          git add app/portfolio/visual-index.json
+          if git diff --cached --quiet; then
+            echo "No new classifications"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update portfolio visual index"
+          git pull --rebase origin main
+          git push origin HEAD:main
