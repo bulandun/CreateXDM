@@ -65,6 +65,13 @@ const gallery:Record<string,Tile[]>={
 };
 
 // Diversify only within the already curated candidate pool; never introduce unrelated assets.
+function jobVisualWeight(t:Tile){
+ if(t.kind!=="image"&&t.kind!=="video")return 0;
+ if(/^(featured-842JPG|featured-9aa29e6f|geely-brand-film|geely-designer-film|lynk-whattodo|archive-de2c743a|designxdm-screen|archive-e83b3cea)$/.test(t.id))return 5;
+ if(/^(lynk-(guidelines|voice|studio|packaging|merch|shop)-|urbanx-|micro04-|field-film-)/.test(t.id))return 3;
+ if(/^(u[1-4]|featured-c5cc0fa9|featured-c8a8e4a8)$/.test(t.id))return 0;
+ return 1;
+}
 function diversifyBoard(pool:Tile[],recent:string[],query:string):Tile[]{
  const used=new Set(recent), remaining=[...pool], ordered:Tile[]=[];
  const visual=(t:Tile)=>t.kind==="image"||t.kind==="video";
@@ -75,7 +82,7 @@ function diversifyBoard(pool:Tile[],recent:string[],query:string):Tile[]{
   const counts=new Map<string,number>(),families=new Map<string,number>();
   for(const t of ordered){counts.set(t.project,(counts.get(t.project)||0)+1);families.set(group(t),(families.get(group(t))||0)+1);}
   // Prefer relevant, unseen visual evidence, with a bounded original-rank penalty.
-  const score=(t:Tile,j:number)=>j*0.65+(used.has(t.id)&&visual(t)?9:0)+(specific?0:(counts.get(t.project)||0)*2.5)+(families.get(group(t))||0)*1.5+(visual(t)?0:2);
+  const score=(t:Tile,j:number)=>j*0.65-jobVisualWeight(t)*0.65+(used.has(t.id)&&visual(t)?11:0)+(specific?0:(counts.get(t.project)||0)*2.5)+(families.get(group(t))||0)*1.5+(visual(t)?0:2);
   let best=0;for(let j=1;j<remaining.length;j++)if(score(remaining[j],j)<score(remaining[best],best))best=j;
   ordered.push(remaining.splice(best,1)[0]);
  }
@@ -214,19 +221,20 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const uniqueFocused=Array.from(new Map(focusedSelection.map(t=>[t.id,t])).values());
  const connectedTiles:Tile[]=[];
  if(pair.length===2){
-  const pool=groups.flat();const seenPair=new Set<string>();
+  const pool=pair.flatMap(id=>tilesFor(getProject(id)!,availableImages));
+  const seenPair=new Set<string>();
   const put=(t:Tile|undefined)=>{if(t&&!seenPair.has(t.id)){connectedTiles.push(t);seenPair.add(t.id);}};
-  put(pool.find(t=>t.id===selected&&pair.includes(t.project)));
-  const terms=(pairConnection?.label+" "+pairConnection?.reason+" "+latestIntent).toLowerCase().match(/[a-z]{4,}/g)||[];
-  const score=(t:Tile)=>terms.reduce((sum,w)=>sum+Number((t.label+" "+(t.tags||"")+" "+(t.fact?getFact(t.fact)?.text||"":"")).toLowerCase().includes(w)),0);
-  const rankedFor=(id:string)=>pool.filter(t=>t.project===id).sort((a,b)=>score(b)-score(a));
+  const seen=new Set(recentVisuals);
+  const terms=Array.from(new Set(((pairConnection?.label||"")+" "+(pairConnection?.reason||"")).toLowerCase().match(/[a-z]{4,}/g)||[])).filter(w=>!["creative","projects","project","both","work","through","design","practice","portfolio","experience","their","these","from","with","into","that","this","which"].includes(w));
+  const score=(t:Tile)=>terms.reduce((sum,w)=>sum+Number((t.label+" "+(t.tags||"")+" "+(t.fact?getFact(t.fact)?.text||"":"")).toLowerCase().includes(w)),0)*2+jobVisualWeight(t)-Number(seen.has(t.id))*6;
+  const support=(t:Tile)=>/^designxdm\.(oui|nvidia|google|aws)/.test(t.fact||"")||/Oxford University Innovation|Google for Startups|NVIDIA Inception/i.test(t.label);
+  const rankedFor=(id:string)=>pool.filter(t=>t.project===id&&!support(t)).sort((a,b)=>score(b)-score(a));
   const visual=(id:string)=>rankedFor(id).filter(t=>t.kind==="image"||t.kind==="video");
   const proofFor=(id:string)=>rankedFor(id).filter(t=>t.kind==="evidence");
   for(const id of pair)put(visual(id)[0]||proofFor(id)[0]||rankedFor(id)[0]);
+  for(const id of pair)put(visual(id)[1]||proofFor(id)[0]);
   for(const id of pair)put(proofFor(id)[0]);
-  if(pairConnection?.bridge)put(visual(pairConnection.bridge)[0]||proofFor(pairConnection.bridge)[0]);
-  for(let j=0;j<4;j++)for(const id of pair)put(visual(id)[j]);
-  for(const id of primaryIds)for(const t of rankedFor(id))put(t);
+  for(let j=2;j<8;j++)for(const id of pair)put(visual(id)[j]);
  }
  const anchorTile=explorationAnchor?projects.flatMap(p=>tilesFor(p,availableImages)).find(t=>t.id===explorationAnchor):undefined;
  const contextualTiles:Tile[]=[];
@@ -260,9 +268,9 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   if(concise.length>=limit)break;
   const count=counts.get(t.project)||0;
   const isVisual=t.kind==="image"||t.kind==="video";
-  const max=appTiles.length||themedTiles.length?limit:focus|| (brandMaterialsIntent&&t.project==="lynk"&&!pair.length)?limit:profile.style==="cinematic"&&t.project===primaryIds[0]?4:3;
+  const max=pair.length===2?Math.ceil(limit/2):appTiles.length||themedTiles.length?limit:focus|| (brandMaterialsIntent&&t.project==="lynk"&&!pair.length)?limit:profile.style==="cinematic"&&t.project===primaryIds[0]?4:3;
   if(count>=max&&t.id!==selected)continue;
-  if(!isVisual&&concise.filter(x=>x.kind==="evidence"||x.kind==="text").length>=2&&t.id!==selected&&!pair.includes(t.project))continue;
+  if(!isVisual&&concise.filter(x=>x.kind==="evidence"||x.kind==="text").length>=2&&t.id!==selected)continue;
   concise.push(t);counts.set(t.project,count+1);
  }
  const documentPrefix=/\bpackaging\b/i.test(latestIntent)?"lynk-packaging-":/\b(studio photography|shooting guidelines|lighting)\b/i.test(latestIntent)?"lynk-studio-":selected?.startsWith("lynk-packaging-")?"lynk-packaging-":selected?.startsWith("lynk-studio-")?"lynk-studio-":null;
@@ -299,6 +307,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function clearPair(){stopPair();setPair([]);setPairKey("");setPairSuggestions([]);setCompareMode(false);setPairSource("local");}
  async function connect(a:string,b:string){
    if(a===b||!getProject(a)||!getProject(b))return;
+   setRecentVisuals(previous=>Array.from(new Set([...previous,...all.filter(t=>t.kind==="image"||t.kind==="video").map(t=>t.id)])).slice(-36));
    setExplorationAnchor(null);stopPair();const ticket=pairSeq.current;const controller=new AbortController();pairRequest.current=controller;
    const chosen=[a,b],options=candidatesFor(chosen);setPair(chosen);setPairKey(options[0]?.key||"");setPairSource("local");setPairSuggestions(suggestConcepts(chosen).filter(id=>!chosen.includes(id)).slice(0,2));setCompareMode(false);setFocus(null);setPanel(true);setTab("selection");setAbout(false);setDossier(false);
    setTrail(t=>Array.from(new Set([...t,a,b])).slice(-5));recordDiscovery(a,getProject(a)!.title);recordDiscovery(b,getProject(b)!.title);
