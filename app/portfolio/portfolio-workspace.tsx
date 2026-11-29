@@ -114,7 +114,22 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  for(const id of ids){if(represented.has(id))continue;const candidate=visualSelection.find(t=>t.project===id)||proofs.find(t=>t.project===id);append(candidate);if(candidate)represented.add(id);}
  for(const t of visualSelection)append(t);for(const t of compact)append(t);
  const expandedTiles=Array.from(new Map([...minimal,...compact,...groups.flatMap(g=>g)].map(t=>[t.id,t])).values());
- const all=moreEvidence?expandedTiles.slice(0,24):minimal.slice(0,fit.width>=850?9:fit.width>=480?6:4);
+ // A focused board prioritises depth within the selected project, not more unrelated projects.
+ const focusedTiles=focus?tilesFor(getProject(focus)!,availableImages):[];
+ const focusedMedia=focusedTiles.filter(t=>t.kind==="image"||t.kind==="video");
+ const focusedProof=focusedTiles.filter(t=>t.kind==="evidence");
+ const focusedSelection:Tile[]=[];
+ if(focus){
+  const selectedMedia=focusedMedia.find(t=>t.id===selected);
+  const orderedMedia=[...(selectedMedia?[selectedMedia]:[]),...focusedMedia.filter(t=>t.id!==selectedMedia?.id)];
+  const selectedProof=focusedProof.find(t=>t.id===selected);
+  const proof=selectedProof||focusedProof.find(t=>t.fact===leadFact)||focusedProof[0];
+  focusedSelection.push(...orderedMedia.slice(0,3));
+  if(proof)focusedSelection.push(proof);
+  focusedSelection.push(...orderedMedia.slice(3),...focusedProof.filter(t=>t.id!==proof?.id),...focusedTiles.filter(t=>t.kind==="text"));
+ }
+ const limit=fit.width>=850?9:fit.width>=480?6:4;
+ const all=focus?focusedSelection.slice(0,moreEvidence?focusedSelection.length:limit):moreEvidence?expandedTiles.slice(0,24):minimal.slice(0,limit);
  const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
  const candidates=pair.length===2?candidatesFor(pair):[];
  const connection=candidates.find(c=>c.key===pairKey)||candidates[0];
@@ -153,7 +168,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
    setPairBusy(true);const timer=setTimeout(()=>controller.abort(),6500);
    try{const res=await fetch("/portfolio/api/canvas",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:chosen}),signal:controller.signal});if(res.ok){const data=await res.json();if(ticket!==pairSeq.current)return;if(options.some(c=>c.key===data.key)){setPairKey(data.key);setPairSource(data.source==="gemini"?"gemini":"local");}}}catch{}finally{clearTimeout(timer);if(ticket===pairSeq.current)setPairBusy(false);}
  }
- function enterFocus(id:string){clearPair();setFocus(id);setTrail(t=>Array.from(new Set([...t,id])).slice(-5));setTab("selection");setPanel(true);}
+ function enterFocus(id:string){clearPair();setFocus(id);setMoreEvidence(false);setZoom(100);setTrail(t=>Array.from(new Set([...t,id])).slice(-5));setTab("selection");setPanel(false);setExpanded(false);}
  function selectTile(t:Tile,combine=false){if((compareMode||combine)&&selectionProject&&selectionProject!==t.project){void connect(selectionProject,t.project);return;}clearPair();choose(t.id);setTrail(x=>Array.from(new Set([...x,t.project])).slice(-5));}
  function showRelated(id:string){setRevealed(v=>v.includes(id)?v:[...v,id]);}
 
@@ -205,7 +220,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
    </motion.div>
 
   </div>
-  <div className="flex shrink-0 items-center justify-between gap-2 px-2 pb-2 text-xs text-[#666d63]">{compareMode?<span className="text-[#416000]">Select a second project to connect it. <button onClick={()=>setCompareMode(false)} className={soft}>Cancel</button></span>:pair.length===2?<span className="text-[#416000]">Exploring a connection. <button onClick={()=>{clearPair();setTab("board");}} className={soft}>Clear</button></span>:focus?<span>Focused on {getProject(focus)?.title}. <button onClick={()=>setFocus(null)} className={soft}>Show wider work</button></span>:<span/>}{trail.length>0&&<button onClick={()=>{setPanel(true);setDossier(true);setAbout(false);}} className={soft}>Exploration trail · {trail.length}</button>}</div>
+  <div className="flex shrink-0 items-center justify-between gap-2 px-2 pb-2 text-xs text-[#666d63]">{compareMode?<span className="text-[#416000]">Select a second project to connect it. <button onClick={()=>setCompareMode(false)} className={soft}>Cancel</button></span>:pair.length===2?<span className="text-[#416000]">Exploring a connection. <button onClick={()=>{clearPair();setTab("board");}} className={soft}>Clear</button></span>:focus?<span>Focused on {getProject(focus)?.title}. <button onClick={()=>{setFocus(null);setMoreEvidence(false);}} className={soft}>Show wider work</button></span>:<span/>}{trail.length>0&&<button onClick={()=>{setPanel(true);setDossier(true);setAbout(false);}} className={soft}>Exploration trail · {trail.length}</button>}</div>
   <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[#e1e6dc] pt-2 text-[10px] text-[#666d63]"><button onClick={()=>setMoreEvidence(v=>!v)} className={soft}>{moreEvidence?"Less on canvas":"More evidence"} {moreEvidence?"−":"+"}</button><button className={soft} onClick={()=>{setDossier(v=>!v);setPanel(true);setAbout(false);}}>Dossier · {saved.length}</button><button className={soft} onClick={()=>setPanel(v=>!v)}>{panel?"Hide":"Show"} intelligence</button><div className="flex items-center gap-2"><button aria-label="Zoom out" onClick={()=>setZoom(v=>Math.max(70,v-10))} className={soft}>−</button><span>{zoom}%</span><button aria-label="Zoom in" onClick={()=>setZoom(v=>Math.min(160,v+10))} className={soft}>+</button></div></div>
  </section>
  <AnimatePresence>{panel&&<motion.aside initial={reduced?false:{opacity:0,x:28}} animate={{opacity:1,x:0}} exit={reduced?{opacity:0}:{opacity:0,x:20}} transition={reduced?{duration:0}:{type:"spring",stiffness:240,damping:30}} className="pe-intelligence absolute inset-y-2 right-2 z-20 flex w-[min(90vw,340px)] flex-col overflow-hidden border-l border-[#dfe5da] bg-[#ffffff] sm:static sm:z-auto sm:w-[300px] sm:shrink-0 lg:w-[clamp(335px,29vw,480px)]">
@@ -221,7 +236,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
    tab==="selection"&&project&&tile?<><div className="flex items-start justify-between gap-3"><div><p className="pe-kicker">{project.title}</p><h2 className="pe-display mt-3 text-[clamp(1.9rem,3.1vw,3.2rem)] font-normal leading-[1.07] tracking-tight">{tile.fact?tile.label:project.title}<span style={{color:accent}}>.</span></h2><p className="mt-2 text-xs text-[#666d63]">{project.kind}</p></div><button className={soft} onClick={()=>toggleSave(project.id)}>{saved.includes(project.id)?"Saved ✓":"+ Save"}</button></div>
     {sources.length>0&&<div className="mt-3 flex flex-wrap gap-x-4 gap-y-2" aria-label="Relevant websites and publications">{sources.map(l=><a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium underline decoration-[#a4cf51] underline-offset-4 hover:text-[#416000]" title={l.kind==="context"?"Organisation or programme context": "Original work or publication"}>{l.label} ↗</a>)}</div>}
     {(tile.src||tile.video)&&<div className="relative mt-5 aspect-video overflow-hidden rounded-md bg-[#f2f4ef]"><TileContent key={"detail"+tile.id} tile={tile} p={project}/><a href={tile.src||tile.video} target="_blank" rel="noopener noreferrer" aria-label={tile.video?"Open video in new tab":"Open original image in new tab"} className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#79a900]"><span className="absolute right-2 bottom-2 bg-white px-2 py-1 text-xs text-[#171b16]">↗</span></a></div>}<p className="pe-description mt-4">{tile.fact?getFact(tile.fact)?.text||tile.label:tile.label}</p>
-    <button onClick={()=>enterFocus(project.id)} className="pe-primary mt-5 w-full px-4 py-3 text-left text-sm">✦ Recompose around this work</button><div className="mt-2 flex flex-wrap gap-3"><button onClick={()=>setCompareMode(v=>!v)} className={action}>{compareMode?"Choose a second project…":"Connect to another work ↔"}</button><button onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded} className={soft}>{expanded?"Less detail −":"More detail +"}</button></div>
+    <button onClick={()=>enterFocus(project.id)} className="pe-primary mt-5 w-full px-4 py-3 text-left text-sm">✦ Explore more {project.title}</button><div className="mt-2 flex flex-wrap gap-3"><button onClick={()=>setCompareMode(v=>!v)} className={action}>{compareMode?"Choose a second project…":"Connect to another work ↔"}</button><button onClick={()=>setExpanded(v=>!v)} aria-expanded={expanded} className={soft}>{expanded?"Less detail −":"More detail +"}</button></div>
     {expanded&&<div className="mt-4 border-t border-[#e1e6dc] pt-3">{hasVisual(project,availableImages)&&<ProjectMedia project={project} available={availableImages} detail="overview" onExplore={()=>{}}/>}<h3 className="mt-3 text-xs font-medium">Technology and approach</h3><p className="mt-2 text-sm leading-relaxed text-[#30372d]">{project.tech}</p></div>}
     <div className="mt-4 border-t border-[#e1e6dc] pt-3"><h3 className="text-xs font-medium">Meaning</h3><p className="mt-2 text-sm leading-relaxed text-[#30372d]">{chosenChapter?.connection||project.overview}</p></div>
     <div className="mt-4 border-t border-[#e1e6dc] pt-3"><h3 className="text-xs font-medium">My role</h3><p className="mt-2 text-sm leading-relaxed text-[#30372d]">{project.process}</p></div>
