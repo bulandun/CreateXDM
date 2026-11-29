@@ -89,7 +89,7 @@ export const projects=[
     "title": "Lynk & Co",
     "kind": "Global brand · Creative leadership",
     "headline": "Building a global automotive brand.",
-    "overview": "Contributed to global visual identity and international launches for the Lynk & Co 01 and 02.",
+    "overview": "Worked with Fitch on global visual identity, responsible for creative direction, localisation and implementation in China; contributed to international launches.",
     "process": "Directed and commissioned photography, film, digital and social content with international creative partners including WPP, Dentsu and Serviceplan.",
     "evidence": "Creative work for international launches of the 01 and 02.",
     "tech": "Visual identity, art direction, agency collaboration and market localisation.",
@@ -97,7 +97,7 @@ export const projects=[
       "design",
       "technology"
     ],
-    "terms": ["visual identity","VI","brand guidelines","Fitch","Dentsu","supplier management","shooting guidelines","packaging","voice and tone","art direction","studio photography","exhibition","brand materials","creative suppliers","ecommerce","production photography","photoshoot","photo shoot","automotive photography","car photography","catalogue","catalog","01 02 03","Shanghai production shoot",
+    "terms": ["China implementation","localisation","localization","brand implementation","visual identity","VI","brand guidelines","Fitch","Dentsu","supplier management","shooting guidelines","packaging","voice and tone","art direction","studio photography","exhibition","brand materials","creative suppliers","ecommerce","production photography","photoshoot","photo shoot","automotive photography","car photography","catalogue","catalog","01 02 03","Shanghai production shoot",
       "lynk",
       "automotive",
       "brand",

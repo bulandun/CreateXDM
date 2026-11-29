@@ -2,10 +2,10 @@ import {projects,planIntent,getProject} from "./intent-engine.mjs";
 export const fields=["overview","process","evidence","tech"];
 export const formats=["editorial","visual","evidence"];
 const additional=[
-["lynk","brandidentity","Visual identity · Fitch collaboration","Worked with Fitch and other creative partners on the Lynk & Co visual identity. March 2017 Quickstart Guidelines document the logotype, colour, typography, framing system and art direction."],
+["lynk","brandidentity","Visual identity · Fitch collaboration","Worked with Fitch on the Lynk & Co visual identity, responsible for creative direction, localisation and implementation in China. March 2017 Quickstart Guidelines document the logotype, colour, typography, framing system and art direction."],
 ["lynk","agencyworkflow","Creative suppliers · Fitch & Dentsu","Collaborated with Fitch, Dentsu, designers and production suppliers on developing brand materials and translating brand standards into creative deliverables."],
 ["lynk","voice","Voice and tone guidelines","Brand communication guidelines cover consistent voice, adapting tone to context, writing principles and UK/US English usage."],
-["lynk","artdirection","Art direction · 24-hour city","Working art-direction guidelines explore urban narratives, human perspectives, authentic moments and changing light, colour and energy throughout the day."],
+["lynk","artdirection","Art direction · 24-hour city","Original brand guideline working materials developed in collaboration with agency Fitch. Responsible for creative direction, localisation and implementation in China. The art-direction guidelines explore urban narratives, human perspectives, authentic moments and changing light, colour and energy throughout the day."],
 ["lynk","shootguides","Vehicle shooting guidelines · MFX","Worked with designers on preferred shooting angles and camera/lens guidance. The CX11 February 2017 MFX document includes Geely Design feedback on framing and vehicle form."],
 ["lynk","studio","Studio photography principles","July 2017 studio photography guidance uses lighting, set design, human perspective and product details to support the brand's visual language. Reference imagery is illustrative, not a claim of authorship."],
 ["lynk","packaging","Packaging · bilingual brand materials","October 2017 packaging guidelines define restrained visual design, typography, accent colours and bilingual labelling."],
