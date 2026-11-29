@@ -2,9 +2,10 @@ import approved from "./visual-attributions.mjs";
 // Project context is separate from image recognition; only explicit visual identifiers qualify.
 export function contextualizeVisual(t,index,query=""){
  let name;try{name=decodeURIComponent(t.src?.split("/").pop()||"");}catch{return t}
- const v=index[name];if(!v||v.confidence<.8)return t;
+ const v=index[name];if(!v)return t;
  const reviewed=approved[v.hash];
  if(reviewed)return {...t,project:reviewed.project,label:reviewed.title,meaning:reviewed.contribution,approved:true,visualCaption:v.caption,tags:[...v.keywords,...reviewed.roles,reviewed.title,reviewed.contribution].join(" ")};
+ if(v.confidence<.8)return t;
  const visible=(v.caption+" "+v.keywords.join(" "));
  const cats=v.categories;
  const coLab=/\bco\s*:?\s*lab\s+space\b/i.test(visible);
