@@ -42,6 +42,25 @@ const gallery:Record<string,Tile[]>={
  eldernight:[{id:"e1",project:"eldernight",src:elder+"v1793311633/eldernight/starless-fleet.png",label:"Starless Fleet",kind:"image"},{id:"e2",project:"eldernight",src:elder+"v1794175698/eldernight/eldernight/crimson-cathedral.png",label:"Crimson Cathedral",kind:"image"},{id:"e3",project:"eldernight",src:elder+"v1793311788/eldernight/starless-memory.png",label:"Starless Memory",kind:"image"}],
  showreel:[{id:"v1",project:"showreel",video:"/videos/showreel.mp4",label:"Creative technology showreel",kind:"video"}]
 };
+
+// Diversify only within the already curated candidate pool; never introduce unrelated assets.
+function diversifyBoard(pool:Tile[],recent:string[],query:string):Tile[]{
+ const used=new Set(recent), remaining=[...pool], ordered:Tile[]=[];
+ const visual=(t:Tile)=>t.kind==="image"||t.kind==="video";
+ const group=(t:Tile)=>t.id.replace(/-\d+$/,"");
+ const specific=/\b(urban\s*x|apps?|applications?|packaging|studio photography|voice and tone|tone of voice|shooting guidelines)\b/i.test(query);
+ const first=remaining.shift();if(first)ordered.push(first);
+ while(remaining.length){
+  const counts=new Map<string,number>(),families=new Map<string,number>();
+  for(const t of ordered){counts.set(t.project,(counts.get(t.project)||0)+1);families.set(group(t),(families.get(group(t))||0)+1);}
+  // Prefer relevant, unseen visual evidence, with a bounded original-rank penalty.
+  const score=(t:Tile,j:number)=>j*0.65+(used.has(t.id)&&visual(t)?9:0)+(specific?0:(counts.get(t.project)||0)*2.5)+(families.get(group(t))||0)*1.5+(visual(t)?0:2);
+  let best=0;for(let j=1;j<remaining.length;j++)if(score(remaining[j],j)<score(remaining[best],best))best=j;
+  ordered.push(remaining.splice(best,1)[0]);
+ }
+ return ordered;
+}
+
 function tilesFor(p:Project,available:string[]):Tile[]{
  const asset=p.asset&&available.includes(p.asset)?[{id:p.id+"-screen",project:p.id,src:p.asset,label:p.title+" screenshot",kind:"image" as const}]:[];
  const extra=projectFacts(p.id).filter(f=>f.label).map(f=>({id:f.id,project:p.id,label:f.label!,kind:"evidence" as const,fact:f.id}));
@@ -82,6 +101,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const tileRefs=useRef<Record<string,HTMLButtonElement|null>>({});
  const pairRequest=useRef<AbortController|null>(null),pairSeq=useRef(0);
  const reduced=useReducedMotion(),seq=useRef(0),request=useRef<AbortController|null>(null),input=useRef<HTMLTextAreaElement>(null);
+ const [recentVisuals,setRecentVisuals]=useState<string[]>([]);
  const [prior,setPrior]=useState<{brief:string;narrative:Narrative|null}[]>([]);
  
 
@@ -210,8 +230,9 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  }
  const themedTiles=thematicBoard?curateTheme(thematicBoard,thematicBoard.projects.filter(id=>!!getProject(id)).flatMap(id=>tilesFor(getProject(id)!,availableImages)),t=>[t.label,t.tags,t.fact?getFact(t.fact)?.text:""].filter(Boolean).join(" "),latestIntent):[];
  const appTiles=appIntent&&!focus&&!pair.length&&!explorationAnchor?Array.from(new Map([...(gallery.urbanx||[]).filter(t=>["urbanx-03","urbanx-05","urbanx-07"].includes(t.id)),...themedTiles.filter(t=>t.project!=="urbanx"),...(gallery.urbanx||[])].map(t=>[t.id,t])).values()):[];
- const poolForComposition=appTiles.length?appTiles:themedTiles.length?themedTiles:pair.length===2?connectedTiles:focus?uniqueFocused:contextualTiles.length?contextualTiles:moreEvidence?expandedTiles:minimal;
+ const rankedPoolForComposition=appTiles.length?appTiles:themedTiles.length?themedTiles:pair.length===2?connectedTiles:focus?uniqueFocused:contextualTiles.length?contextualTiles:moreEvidence?expandedTiles:minimal;
  // Avoid filling every cell simply because another fragment exists. Keep deliberate anchors and distinct evidence.
+ const poolForComposition=(!focus&&!pair.length&&!explorationAnchor)?diversifyBoard(rankedPoolForComposition,recentVisuals,latestIntent):rankedPoolForComposition;
  const concise:Tile[]=[];
  const counts=new Map<string,number>();
  for(const t of poolForComposition){
@@ -224,7 +245,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   concise.push(t);counts.set(t.project,count+1);
  }
  const documentPrefix=/\bpackaging\b/i.test(latestIntent)?"lynk-packaging-":/\b(studio photography|shooting guidelines|lighting)\b/i.test(latestIntent)?"lynk-studio-":selected?.startsWith("lynk-packaging-")?"lynk-packaging-":selected?.startsWith("lynk-studio-")?"lynk-studio-":null;
- const all=appTiles.length?(moreEvidence?appTiles:concise):thematicBoard?.id==="innovation"&&themedTiles.length?(moreEvidence?themedTiles.slice(0,60):concise):moreEvidence&&documentPrefix&&!pair.length?Array.from(new Map([...poolForComposition.filter(t=>t.id.startsWith(documentPrefix)),...(gallery.lynk||[]).filter(t=>t.id.startsWith(documentPrefix)),...poolForComposition.filter(t=>t.fact===(documentPrefix==="lynk-studio-"?"lynk.studio":"lynk.packaging")&&!t.src)].map(t=>[t.id,t])).values()):themedTiles.length?(moreEvidence?themedTiles.slice(0,60):concise):moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
+ const all=appTiles.length?(moreEvidence?poolForComposition:concise):thematicBoard?.id==="innovation"&&themedTiles.length?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence&&documentPrefix&&!pair.length?Array.from(new Map([...poolForComposition.filter(t=>t.id.startsWith(documentPrefix)),...(gallery.lynk||[]).filter(t=>t.id.startsWith(documentPrefix)),...poolForComposition.filter(t=>t.fact===(documentPrefix==="lynk-studio-"?"lynk.studio":"lynk.packaging")&&!t.src)].map(t=>[t.id,t])).values()):themedTiles.length?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
  const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
  const candidates=pairCandidates;
  const connection=pairConnection;
@@ -269,12 +290,12 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function showRelated(id:string){setRevealed(v=>v.includes(id)?v:[...v,id]);}
 
  function stop(){seq.current++;request.current?.abort();setBusy(false);}
- function reset(){setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);setMoreEvidence(false);stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(false);setExpanded(false);setPrior([]);setAbout(false);setDossier(false);}
+ function reset(){setRecentVisuals([]);setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);setMoreEvidence(false);stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(false);setExpanded(false);setPrior([]);setAbout(false);setDossier(false);}
  function choose(id:string){setSelected(id);setTab("selection");setPanel(true);setAbout(false);setDossier(false);setExpanded(false);}
  function focusProject(id:string){const p=getProject(id);if(!p)return;const first=tilesFor(p,availableImages)[0];if(!ids.includes(id))showRelated(id);clearPair();choose(first.id);setTrail(t=>Array.from(new Set([...t,id])).slice(-5));}
- function undo(){setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft("");setSelected(null);setTab("board");setPanel(false);}
+ function undo(){setRecentVisuals([]);setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft("");setSelected(null);setTab("board");setPanel(false);}
  async function compose(value:string,refine=false){
-  const q=value.trim();if(!q)return;setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);setMoreEvidence(false);const context=refine?brief.slice(-6000):"";const combined=context?context+"\nRefinement: "+q:q;stop();clearPair();setFocus(null);setRevealed([]);const ticket=seq.current;const controller=new AbortController();request.current=controller;
+  const q=value.trim();if(!q)return;setRecentVisuals(previous=>Array.from(new Set([...previous,...all.filter(t=>t.kind==="image"||t.kind==="video").map(t=>t.id)])).slice(-36));setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);setMoreEvidence(false);const context=refine?brief.slice(-6000):"";const combined=context?context+"\nRefinement: "+q:q;stop();clearPair();setFocus(null);setRevealed([]);const ticket=seq.current;const controller=new AbortController();request.current=controller;
   setPrior(h=>[...h,{brief,narrative}]);setBrief(combined.slice(-9000));setDraft("");setNarrative(localNarrative(q,context,trail));setSelected(null);setPanel(false);setTab("board");setBusy(true);setAbout(false);setDossier(false);
   const timeout=setTimeout(()=>controller.abort(),9500);
   try{const r=await fetch("/portfolio/api/narrative",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,context,visited:trail,selected:tile?.fact||""}),signal:controller.signal});if(r.ok){const data=await r.json();if(ticket!==seq.current)return;if(data.source==="gemini"){const valid=validateNarrative(data,combined);if(valid)setNarrative(valid);}}}catch{}finally{clearTimeout(timeout);if(ticket===seq.current)setBusy(false);}
