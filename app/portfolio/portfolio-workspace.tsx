@@ -1,4 +1,6 @@
 "use client";
+import visualIndex from "./visual-index.json";
+import {rankClassified} from "./visual-retrieval.mjs";
 import {themeFor,curateTheme} from "./theme-engine.mjs";
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import Image from "next/image";
@@ -262,7 +264,10 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const appTiles=appIntent&&!focus&&!pair.length&&!explorationAnchor?Array.from(new Map([...(gallery.urbanx||[]).filter(t=>["urbanx-03","urbanx-05","urbanx-07"].includes(t.id)),...themedTiles.filter(t=>t.project!=="urbanx"),...(gallery.urbanx||[])].map(t=>[t.id,t])).values()):[];
  const rankedPoolForComposition=appTiles.length?appTiles:thematicBoard?themedTiles:pair.length===2?connectedTiles:focus?uniqueFocused:contextualTiles.length?contextualTiles:moreEvidence?expandedTiles:minimal;
  // Avoid filling every cell simply because another fragment exists. Keep deliberate anchors and distinct evidence.
- const poolForComposition=(!focus&&!pair.length&&!explorationAnchor)?diversifyBoard(rankedPoolForComposition,recentVisuals,latestIntent):rankedPoolForComposition;
+ const classified=(!focus&&!pair.length&&!explorationAnchor&&thematicBoard?.id!=="visualarchive")?rankClassified(gallery.visualarchive||[],visualIndex,thematicBoard?.id||null,latestIntent,recentVisuals):[];
+ // Only confident image-level matches can join the curated board; never infer project credit.
+ const candidatePool=classified.length?Array.from(new Map([...rankedPoolForComposition.slice(0,1),...classified,...rankedPoolForComposition.slice(1)].map(t=>[t.id,t])).values()):rankedPoolForComposition;
+ const poolForComposition=(!focus&&!pair.length&&!explorationAnchor)?diversifyBoard(candidatePool,recentVisuals,latestIntent):candidatePool;
  const concise:Tile[]=[];
  const counts=new Map<string,number>();
  for(const t of poolForComposition){
