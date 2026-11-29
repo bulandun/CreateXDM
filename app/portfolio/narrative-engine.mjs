@@ -2,6 +2,7 @@ import {projects,planIntent,getProject} from "./intent-engine.mjs";
 export const fields=["overview","process","evidence","tech"];
 export const formats=["editorial","visual","evidence"];
 const additional=[
+["geely","brandfilm","Geely brand video — Creative Director","Served as Creative Director for the Geely brand video, according to the portfolio owner's supplied project credit."],
 ["lynk","supplierfilms","Shanghai launch films · Green Tea Visions","Green Tea Visions worked on behalf of Fitch London on two of four brand films for the 2017 Shanghai Auto Show China launch, producing widescreen adaptations, translated on-screen content and display animation. Supplier credits belong to the production team."],
 ["lynk","suppliermerch","Shanghai launch · Whattodo × Fitch","Whattodo and Fitch developed launch merchandise, including individually decorated scale cars, uniforms and branded show materials. This is supplier case-study evidence, not a claim of personal authorship."],
 ["lynk","dezeen","Dezeen · brand context","Supplied reference to a Dezeen interview about Lynk & Co's subscription service and Alain Visser; article contents not independently verified."],
