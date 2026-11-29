@@ -80,7 +80,9 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const narrativeIds=narrative?Array.from(new Set(narrative.chapters.flatMap(c=>c.facts.map(id=>getFact(id)?.project).filter((id):id is string=>!!id)))):[];
  const gamingIntent=/\b(games?|gaming|eldernight|flight fee dodger|flightfeedodger|popbitch|pixel art)\b/i.test(brief.split("\nRefinement: ").slice(-1)[0]||"");
  const baseRanked=brief&&narrativeIds.length?narrativeIds:brief?planIntent("all",brief).ranked.map(d=>d.id):defaultIds;
- const ranked=gamingIntent?Array.from(new Set(["eldernight","flightfee",...baseRanked])):baseRanked;
+ const latestIntent=brief.split("\nRefinement: ").slice(-1)[0]||"";
+ const designIntent=/\b(design|creative direction|art direction|visual identity|branding|automotive)\b/i.test(latestIntent)&&! /\b(school|education|student|workshop|hackathon|game|gaming|ai|agentic|ux|ui|interface|research|sustainab|innovation|co:lab|designxdm|eldernight|flight fee|exclude|without|only|just|not)\b/i.test(latestIntent);
+ const ranked=gamingIntent?Array.from(new Set(["eldernight","flightfee",...baseRanked])):designIntent?["lynk","colab","designxdm","research"]:baseRanked;
  const priority=pair.length===2?[...pair,...suggestConcepts(pair)]:focus?[focus,...suggestConcepts([focus])]:ranked;
  const primaryIds=priority.slice(0,pair.length===2?4:5);
  const ids=Array.from(new Set([...primaryIds,...saved,...revealed])).slice(0,10);
@@ -111,10 +113,18 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const ecosystemIntent=/\b(innovation|innovative|startup|entrepreneurship|incubator|venture|support|oui)\b/i.test(currentQuery);
  const ecosystemProof=ecosystemIntent&&ids.includes("designxdm")?tilesFor(getProject("designxdm")!,availableImages).find(t=>t.fact==="designxdm.oui"):undefined;
  const lead=proofs.find(t=>t.fact===leadFact)||proofs[0];
- append(visualSelection[0]);append(lead);append(ecosystemProof);
+ if(designIntent&&!focus&&pair.length===0){
+ const automotive=visualSelection.filter(t=>t.project==="lynk");
+ const preferred=["featured-9aa29e6f","featured-842JPG","featured-6b45ac37","featured-b5615941","featured-035238b3"];
+ for(const id of preferred)append(automotive.find(t=>t.id===id));
+ for(const t of automotive)if(minimal.length<4)append(t);
+ append(proofs.find(t=>t.project==="lynk"&&t.fact==="lynk.evidence")||proofs.find(t=>t.project==="lynk"));
+ append(visualSelection.find(t=>t.project==="colab"));
+ }else{append(visualSelection[0]);append(lead);append(ecosystemProof);}
  // First cover distinct projects. Repeated achievements remain available in the detail panel.
  const represented=new Set(minimal.map(t=>t.project));
  for(const id of ids){if(represented.has(id))continue;const candidate=visualSelection.find(t=>t.project===id)||proofs.find(t=>t.project===id);append(candidate);if(candidate)represented.add(id);}
+ if(designIntent&&!focus&&pair.length===0){for(const t of visualSelection.filter(t=>t.project==="lynk"))append(t);}
  for(const t of visualSelection)append(t);for(const t of compact)append(t);
  const expandedTiles=Array.from(new Map([...minimal,...compact,...groups.flatMap(g=>g)].map(t=>[t.id,t])).values());
  // A focused board prioritises depth within the selected project, not more unrelated projects.
