@@ -1,4 +1,4 @@
- // Approved by portfolio owner, keyed by image SHA-256.
+// Approved by portfolio owner, keyed by image SHA-256.
 export default {
   "5742a290c4f605c0fae83d1f126b5e147709a14a537320f84ea5494aa1e9b87e": {
     "project": "colab",
@@ -118,5 +118,27 @@ export default {
       "Project leadership"
     ],
     "contribution": "Led Co:lab’s global innovation competition and directed its education initiatives."
+  },
+  "bc789c30ecb03434ddf6ffaf219756ef011a88aa7e7267c4003572878bfc3332": {
+    "project": "lynk",
+    "title": "Creative Director",
+    "roles": [
+      "Creative direction",
+      "Agency management",
+      "Collaborative work",
+      "Creative production"
+    ],
+    "contribution": "On-location photography for the first production shoot of the Lynk & Co 01 in Europe."
+  },
+  "ac287506bb045a4e4aad11abf9d33dcddb9bc8376bca34ec374de9b4c584584c": {
+    "project": "lynk",
+    "title": "Creative Director",
+    "roles": [
+      "Creative direction",
+      "Agency management",
+      "Collaborative work",
+      "Creative production"
+    ],
+    "contribution": "On-location photography for the first production shoot of the Lynk & Co 01 in Europe."
   }
 };
