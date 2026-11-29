@@ -2,6 +2,8 @@ import {projects,planIntent,getProject} from "./intent-engine.mjs";
 export const fields=["overview","process","evidence","tech"];
 export const formats=["editorial","visual","evidence"];
 const additional=[
+["lynk","sportcollab","Sports brand collaboration","Lynk & Co brand collaboration in speed skating, illustrated by original sports-event imagery."],
+["micro04","collaboration","04 Micro Mobility","An innovative sustainable mobility brand collaboration featuring branded bicycles and an electric scooter."],
 ["colab","codingrobotics","Coding and robotics for children","As part of Co:lab at Lynk & Co, we developed an educational project introducing children to coding and robotics through hands-on learning. Children explored programming concepts and practical robotics activities, connecting technology, creativity and problem-solving."],
 ["flightfee","press","Featured on Popbitch","The creator reports that Flight Fee Dodger was featured on Popbitch. The original feature link has not yet been verified."],
 ["designxdm","oui","Oxford University Innovation","DesignXDM is supported by Oxford University Innovation through its incubator programme, supporting the development of a creative technology venture."],
@@ -225,7 +227,7 @@ export function rankEvidence(query,context="",visited=[]){
  const records=facts.filter(f=>!excluded.includes(f.project)).map(f=>({id:f.id,project:f.project,score:scoreFact(f,q)+Math.min(3,scoreFact(f,prior)*.12)+(direct.includes(f.project)?16:0)+(innovation.includes(f.project)?2:0)+(matched.some(t=>t.ids.includes(f.project))?1:0)})).sort((a,b)=>b.score-a.score);
  const byProject=projects.filter(p=>!excluded.includes(p.id)).map(p=>({id:p.id,score:records.filter(r=>r.project===p.id).slice(0,3).reduce((sum,r)=>sum+r.score,0)+(direct.includes(p.id)?60:0)+(innovation.includes(p.id)?5:0)})).sort((a,b)=>b.score-a.score);
  const relevant=byProject.filter(p=>p.score>=3);
- const ids=narrow&&direct.length?direct.filter(id=>!excluded.includes(id)):professionalDesign(q)?["lynk","colab","designxdm","research"].filter(id=>!excluded.includes(id)):relevant.slice(0,narrow?3:5).map(p=>p.id);
+ const ids=narrow&&direct.length?direct.filter(id=>!excluded.includes(id)):professionalDesign(q)?["lynk","micro04","colab","designxdm","research"].filter(id=>!excluded.includes(id)):relevant.slice(0,narrow?3:5).map(p=>p.id);
  return {ids,records,excluded,relevant:ids.length>0,narrow,focusWords};
 }
 export function localNarrative(query,context="",visited=[]){

@@ -83,6 +83,7 @@ export const projects=[
     ]
   },
   {"id":"flightfee","title":"Flight Fee Dodger","kind":"Independent gaming · Web experience","headline":"Play with an everyday frustration.","overview":"An independent web game, Flight Fee Dodger.","process":"An example of independent interactive creative work.","evidence":"Featured on Popbitch, according to the creator.","tech":"Browser-based interactive experience.","href":"https://www.flightfeedodger.com","tags":["experiment","technology","design"],"terms":["flight fee dodger","flightfeedodger","game","games","gaming","popbitch","browser game"]},
+  {"id":"micro04","title":"04 Micro Mobility","kind":"Brand collaboration · Sustainable mobility","headline":"Mobility beyond the car.","overview":"An innovative sustainable mobility brand collaboration at Lynk & Co, exploring micromobility through bicycles and electric scooters.","process":"The project brought brand collaboration and product innovation together around alternative forms of everyday mobility.","evidence":"Original project imagery showing branded bicycles, an electric scooter and mobility lifestyle communication.","tech":"Micromobility, sustainable transport, product branding and collaboration.","href":"https://www.lynkco.com/en","tags":["design","technology","innovation"],"terms":["04 micro mobility","04","micromobility","micro mobility","sustainable mobility","bicycle","bike","scooter","brand collaboration","partnership"]},
   {
     "id": "lynk",
     "title": "Lynk & Co",
@@ -442,6 +443,8 @@ export const intentions=[
   }
 ];
 export const connections=[
+ ["lynk","micro04","Brand collaboration","04 Micro Mobility extends the brand into alternative mobility."],
+ ["colab","micro04","Mobility innovation","Both explore innovation beyond conventional automotive products."],
  ["eldernight","flightfee","Independent games","Both are independent interactive creative projects."],
   [
     "designxdm",

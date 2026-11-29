@@ -1,6 +1,7 @@
 // Explicit, curated destinations only. Model output cannot create external links.
 export type WorkLink={label:string;url:string;kind:"work"|"context"};
 const projectLinks:Record<string,WorkLink[]> = {
+ micro04:[{label:"Lynk & Co — English website",url:"https://www.lynkco.com/en",kind:"context"},{label:"Co:lab innovation platform",url:"https://colab.lynkco.com.cn/",kind:"context"}],
  designxdm:[{label:"designxdm.com",url:"https://www.designxdm.com",kind:"work"},{label:"Oxford University Innovation",url:"https://innovation.ox.ac.uk/",kind:"context"}],
  unblank:[{label:"View student work",url:"https://www.unblankthecanvas.com/#student-work",kind:"work"}],
  eldernight:[{label:"eldernight.com",url:"https://eldernight.com",kind:"work"},{label:"Play Flight Fee Dodger",url:"https://www.flightfeedodger.com",kind:"work"}],
