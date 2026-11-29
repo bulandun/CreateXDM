@@ -28,7 +28,7 @@ jobs:
       - name: Classify unindexed images
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          CLASSIFY_LIMIT: '40'
+          CLASSIFY_LIMIT: '240'
         run: node scripts/classify-portfolio.mjs
       - name: Save completed classifications
         if: ${{ !cancelled() }}
