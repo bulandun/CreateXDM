@@ -93,7 +93,7 @@ export default function LivingCanvas({availableImages}:{availableImages:string[]
       <p className="text-xs text-[#9e365b]">Drag one image onto another to discover what connects them.</p>
     </motion.div>}
     {state.ids.length>0&&<div aria-hidden="true" className="relative mx-auto mt-3 flex h-7 max-w-[420px] justify-center">
-     {state.ids.length===2&&<svg viewBox="0 0 300 28" className="h-7 w-full"><motion.path d="M25 0 Q150 50 275 0" fill="none" stroke="#b66c89" strokeWidth="1.2" initial={reduced?false:{pathLength:0}} animate={{pathLength:1}} transition={{duration:reduced?0:.6}}/>{busy&&<motion.circle cx="150" cy="25" r="3" fill="#9e365b" animate={reduced?{opacity:1}:{opacity:[.3,1,.3]}} transition={{duration:.9,repeat:reduced?0:Infinity}}/>}</svg>}
+     {state.ids.length===2&&<svg viewBox="0 0 300 28" className="h-7 w-full"><motion.path d="M25 0 Q150 50 275 0" fill="none" stroke="#b66c89" strokeWidth="1.2" initial={reduced?false:{opacity:0}} animate={{opacity:1}} transition={{duration:reduced?0:.6}}/>{busy&&<motion.circle cx="150" cy="25" r="3" fill="#9e365b" animate={reduced?{opacity:1}:{opacity:[.3,1,.3]}} transition={{duration:.9,repeat:reduced?0:Infinity}}/>}</svg>}
     </div>}
     <div className="mt-2 flex items-center justify-center gap-5"><button onClick={rotate} className={quiet}>Different work ↻</button><button onClick={()=>setHelp(v=>!v)} aria-expanded={help} className={quiet}>How to explore</button></div>
     {help&&<p className="mx-auto mt-3 max-w-sm text-center text-xs leading-relaxed text-[#716660]">Tap one project to explore it. Tap a second or drag two images together to reveal a connection. Drag to Set aside to remove an image. Use the detail slider or Alt + scroll over the exhibit for deeper information.</p>}
