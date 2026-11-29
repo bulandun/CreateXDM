@@ -1,1 +1,66 @@
-{}
+{
+  "04.4.png": {
+    "hash": "9311d5d23165ce974bb322506cf70bf10a452365d9624a2ac3464dffbcf49230",
+    "caption": "Close-up of a silver bicycle frame featuring 'LYNK & CO' branding and the number '04', with visible cables and bike components.",
+    "categories": [
+      "physical",
+      "brand",
+      "design"
+    ],
+    "keywords": [
+      "bicycle frame",
+      "silver finish",
+      "LYNK & CO",
+      "04",
+      "bike components",
+      "head tube",
+      "cables"
+    ],
+    "confidence": 1,
+    "jd": 0.5
+  },
+  "09c4078250dd0420f880804bed71ec.JPG": {
+    "hash": "0cd842b1a40e78e5fd47e9fbec85571c120d98f061864b6fbd3d7d32f8ccb007",
+    "caption": "Children in green uniforms holding light blue model cars with 'GEELY' branding during an educational activity.",
+    "categories": [
+      "physical",
+      "events",
+      "education",
+      "brand",
+      "design"
+    ],
+    "keywords": [
+      "children",
+      "model cars",
+      "Geely logo",
+      "Geely branding",
+      "workshop",
+      "activity",
+      "green uniforms",
+      "orange track"
+    ],
+    "confidence": 0.9,
+    "jd": 0.2
+  },
+  "09fd71a52c2dc7a611149abd8088bd.JPG": {
+    "hash": "c83e8ad6a4338d1cec21cffb4e6385207ee303781b12451706da5907c930b522",
+    "caption": "A digital rendering of a red concept car with illuminated headlights, set against a dark background with a white floor reflection.",
+    "categories": [
+      "innovation",
+      "creative-role",
+      "design"
+    ],
+    "keywords": [
+      "car design",
+      "automotive sketch",
+      "digital rendering",
+      "concept car",
+      "red vehicle",
+      "headlights",
+      "vehicle illustration",
+      "design artefact"
+    ],
+    "confidence": 0.9,
+    "jd": 0.9
+  }
+}
