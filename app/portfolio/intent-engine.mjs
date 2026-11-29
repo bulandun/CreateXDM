@@ -7,7 +7,7 @@ export const projects=[
     "headline": "Thinking before the making.",
     "overview": "An Oxford-supported creative technology venture helping designers discover meaningful visual references and develop original directions.",
     "process": "I lead creative vision, brand, interface concepts and agentic visual research workflows, including reference curation, provenance and human creative judgement.",
-    "evidence": "50,000+ uses of an early design GPT; twice recognised as GPT of the Week.",
+    "evidence": "100,000+ GPT conversations; twice recognised as GPT of the Week. MVP grew to 200 users; two published Adobe Express add-ons and one ChatGPT plugin.",
     "tech": "Generative AI, multimodal visual research, agentic curation and interface prototyping.",
     "href": "https://www.designxdm.com",
     "asset": "/portfolio/designxdm.webp",

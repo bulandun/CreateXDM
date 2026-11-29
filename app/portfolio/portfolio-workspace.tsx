@@ -11,7 +11,7 @@ import "./portfolio-editorial.css";
 import {workLinks} from "./portfolio-links";
 type Tile={id:string;project:string;src?:string;video?:string;watch?:string;label:string;kind:"image"|"video"|"text"|"evidence";fact?:string;tags?:string};
 const accent="#79a900";
-const evidenceTitles:Record<string,string>={designxdm:"50,000+ GPT uses",unblank:"35 students · 11 teams",eldernight:"Playable game prototypes",flightfee:"Featured on Popbitch",lynk:"01 · 02 · 03 production photography",colab:"Three concepts adopted",geely:"Six documentaries",reports:"Two global reports",field:"Music & film credits",showreel:"Production showreel",research:"Adaptive interface prototype"};
+const evidenceTitles:Record<string,string>={designxdm:"100,000+ GPT conversations",unblank:"35 students · 11 teams",eldernight:"Playable game prototypes",flightfee:"Featured on Popbitch",lynk:"01 · 02 · 03 production photography",colab:"Three concepts adopted",geely:"Six documentaries",reports:"Two global reports",field:"Music & film credits",showreel:"Production showreel",research:"Adaptive interface prototype"};
 const soft="text-xs text-[#666d63] hover:text-[#416000] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]";
 const action="text-sm font-medium text-[#416000] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]";
 // Suggested questions are grounded in the existing portfolio, not personal profiles.
