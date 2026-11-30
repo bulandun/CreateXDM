@@ -59,12 +59,12 @@ export default {
   },
   "4b778646da3275d1cae797a9eb8579d72eafc5cea07c8ef9c834f82c03c09b73": {
     "project": "colab",
-    "title": "Lynk & Co Co:lab",
+    "title": "Innovation leadership",
     "roles": [
-      "Project leadership",
-      "Collaborative work"
+      "Brand management",
+      "Project leadership"
     ],
-    "contribution": "Led Co:lab’s global innovation competition and directed its education initiatives."
+    "contribution": "**Innovation Workshops & Events**\n\nDesigned and presented workshops, talks and experiential events exploring innovation, emerging technologies and creative problem-solving. Brought together industry professionals, educators and students to explore new ideas, challenge conventional thinking and translate emerging technologies into practical creative opportunities."
   },
   "d25035fb921a91d6d9edc8e89dc60daeae1fd5d3904838e6b359d73c7594bd55": {
     "project": "colab",
@@ -104,12 +104,12 @@ export default {
   },
   "cc20a94363cfb0ed9ffea5040c7f4f4763330f50c74a547414678a702e53e5dd": {
     "project": "colab",
-    "title": "Lynk & Co Co:lab",
+    "title": "Innovation leadership",
     "roles": [
-      "Project leadership",
-      "Collaborative work"
+      "Brand management",
+      "Project leadership"
     ],
-    "contribution": "Led Co:lab’s global innovation competition and directed its education initiatives."
+    "contribution": "**Innovation Workshops & Events**\n\nDesigned and presented workshops, talks and experiential events exploring innovation, emerging technologies and creative problem-solving. Brought together industry professionals, educators and students to explore new ideas, challenge conventional thinking and translate emerging technologies into practical creative opportunities."
   },
   "60994e0fd6122f110d71e5dd9c826303b85d636ed8791617c37c17f878cf2ff6": {
     "project": "colab",
