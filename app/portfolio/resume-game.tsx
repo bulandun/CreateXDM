@@ -152,10 +152,33 @@ export default function ResumeGame({onClose}:{onClose:()=>void}){
  </div>:<img src="/portfolio/Mission%20Complete_%20Employment%20Contract.png" alt="Mission complete. You got me! You are super smart and great at your job! A futuristic hiring officer presents an employment contract to the candidate beside a landed spaceship." className="finale-art absolute inset-0 h-full w-full object-contain" style={{animation:"finaleReveal 1.1s ease-out both"}}/>}
  </div>
  {ending===3&&<div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#c7fa42]/30 bg-[#080c12] px-4 py-3 text-xs"><span className="text-[#c7fa42]">MISSION COMPLETE · 20 / 20 SKILLS</span><div className="flex gap-4"><button onClick={start} className="text-white underline">PLAY AGAIN</button><button onClick={onClose} className="finale-cta bg-[#c7fa42] px-3 py-2 font-bold text-black" style={{animation:"finaleGlow 2s infinite"}}>RETURN TO PORTFOLIO</button></div></div>}
- </div>:<div className="relative flex aspect-video w-full max-w-[960px] flex-col items-center justify-center overflow-hidden border border-[#4a6454] bg-[#101e2b] px-5 py-8 text-center" style={{backgroundImage:"radial-gradient(ellipse at 50% 45%,#345449,transparent 65%),repeating-linear-gradient(90deg,#101d29 0 3px,transparent 3px 75px,#283d3c 75px 80px,transparent 80px 120px),repeating-linear-gradient(0deg,transparent 0 3px,#080d1944 3px 4px)"}}>
- <p className="mb-3 text-xs tracking-[.3em] text-[#c7fa42]">{stage==="intro"?"SENIOR CREATIVE / TALENT ACQUISITION":"TALENT LOST TO A COMPETITOR"}</p>
- <h2 className="text-[clamp(1.8rem,6vw,5rem)] font-black leading-none tracking-tight text-[#c7fa42]">{stage==="intro"?"HIRE OR MISS OUT":"RAISE YOUR OFFER!"}</h2>
- <p className="my-5 max-w-md text-sm text-[#dce9d8]">{stage==="intro"?"Collect 20 skills. Z fires lasers; hold C to charge a wave cannon and release to fire. Unlock spread fire at 5 skills and a guardian pod at 10, or collect upgrades early. X / SPACE captures. Disable the relay and capture during open shield windows; dodge rival cash guns.":"Your offer wasn’t competitive enough. Increase the offer and try again!"}</p>
- <button onClick={artError?()=>setArtAttempt(n=>n+1):start} disabled={!artwork&&!artError} className="bg-[#c7fa42] px-6 py-3 font-bold tracking-widest text-black disabled:cursor-wait disabled:opacity-60">{artError?"RETRY ASSETS":!artwork?"LOADING ARCADE…":stage==="intro"?"PRESS START":"RAISE OFFER & RETRY"}</button>{!artwork&&<p role="status" className="mt-3 text-xs text-[#c7fa42]">{artError?"Artwork could not load. Retry to start.":"Preparing high-resolution sprites and scenery…"}</p>}</div>}
+ </div>:stage==="intro"?<section aria-labelledby="mission-title" className="relative w-full max-w-[960px] shrink-0 overflow-hidden border border-[#4a6454] bg-[#080d19] shadow-[0_0_45px_#c7fa421a]">
+ <style>{`@keyframes briefingIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}@keyframes briefingPulse{0%,100%{opacity:.55}50%{opacity:1}}.briefing-in{animation:briefingIn .65s ease-out both}.briefing-signal{animation:briefingPulse 2s ease-in-out infinite}@media(prefers-reduced-motion:reduce){.briefing-in,.briefing-signal{animation:none}}`}</style>
+ <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-25" style={{backgroundImage:"linear-gradient(90deg,#080d19 10%,transparent 100%),url(https://res.cloudinary.com/gz176tbz/image/upload/v1796066023/ypuapxqeif9f7o0kwwra.webp)",backgroundSize:"cover",backgroundPosition:"center"}}/>
+ <div aria-hidden="true" className="pointer-events-none absolute inset-0" style={{backgroundImage:"repeating-linear-gradient(0deg,transparent 0 4px,#00000030 4px 5px)"}}/>
+ <div className="relative flex flex-wrap items-center justify-between gap-2 border-b border-[#4a6454] bg-[#080d19]/80 px-5 py-3 text-[10px] tracking-[.2em] text-[#c7fa42] sm:px-8"><span>HR COMMAND / MISSION BRIEF 01</span><span className="briefing-signal">● INCOMING TRANSMISSION</span></div>
+ <div className="briefing-in relative mx-auto max-w-[780px] px-5 py-7 sm:px-10 sm:py-10">
+ <p className="mb-3 text-[10px] tracking-[.3em] text-[#9cb7ac] sm:text-xs">SENIOR CREATIVE / TALENT ACQUISITION</p>
+ <h2 id="mission-title" className="mb-5 text-[clamp(2rem,6vw,4.4rem)] font-black leading-[.95] tracking-tight text-[#c7fa42]">HIRE OR MISS OUT</h2>
+ <div className="max-w-[660px] space-y-3 text-sm leading-relaxed text-[#eef5ee] sm:text-base">
+ <p>You’re the recruiter, piloting a spaceship on a mission to find the perfect hire! Collect all the essential skills, qualities and experience you’re looking for, while dodging or destroying rival recruiters.</p>
+ <p><strong className="text-[#68f4df]">Your final challenge?</strong> Secure your ideal candidate (me! 🫣) before the competition does.</p>
+ <p className="font-bold text-[#c7fa42]">Good luck, and may the best recruiter win!</p>
+ </div>
+ <div className="my-6 grid grid-cols-1 gap-px overflow-hidden border border-[#4a6454] bg-[#4a6454] text-xs sm:grid-cols-3">
+ {[[ "01 / COLLECT","20 essential skills"],["02 / COMPETE","Outsmart rival recruiters"],["03 / SECURE","Capture your ideal candidate"]].map(([label,detail])=><div key={label} className="bg-[#0c1720] px-4 py-3"><p className="mb-1 font-bold text-[#c7fa42]">{label}</p><p className="text-[#dce9d8]">{detail}</p></div>)}
+ </div>
+ <div className="flex flex-wrap items-center gap-3">
+ <button onClick={artError?()=>setArtAttempt(n=>n+1):start} disabled={!artwork&&!artError} className="bg-[#c7fa42] px-6 py-4 font-bold tracking-widest text-black shadow-[0_0_18px_#c7fa4240] hover:bg-[#e2ff8c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white disabled:cursor-wait disabled:opacity-60">{artError?"RETRY ASSETS":!artwork?"LOADING ARCADE…":"START MISSION →"}</button>
+ {!artwork&&<p role="status" className="text-xs text-[#c7fa42]">{artError?"Artwork could not load. Retry to start.":"Preparing high-resolution sprites and scenery…"}</p>}
+ </div>
+ </div>
+ <div className="relative border-t border-[#4a6454] bg-[#080d19]/95 px-5 py-4 text-[11px] leading-relaxed text-[#b9ccc5] sm:px-8"><span className="mr-3 font-bold tracking-widest text-[#68f4df]">FLIGHT CONTROLS</span> ARROWS / WASD: MOVE · Z: LASER · HOLD C, RELEASE: WAVE CANNON · X / SPACE: CAPTURE<br/><span className="text-[#9cb7ac]">Unlock spread fire at 5 skills and a guardian pod at 10. Touch controls are available during play.</span></div>
+ </section>:<div className="relative flex min-h-[300px] w-full max-w-[960px] flex-col items-center justify-center overflow-hidden border border-[#4a6454] bg-[#101e2b] px-5 py-8 text-center sm:aspect-video" style={{backgroundImage:"radial-gradient(ellipse at 50% 45%,#345449,transparent 65%)"}}>
+ <p className="mb-3 text-xs tracking-[.3em] text-[#c7fa42]">TALENT LOST TO A COMPETITOR</p>
+ <h2 className="text-[clamp(1.8rem,6vw,5rem)] font-black leading-none tracking-tight text-[#c7fa42]">RAISE YOUR OFFER!</h2>
+ <p className="my-5 max-w-md text-sm text-[#dce9d8]">Your offer wasn’t competitive enough. Increase the offer and try again!</p>
+ <button onClick={start} className="bg-[#c7fa42] px-6 py-3 font-bold tracking-widest text-black">RAISE OFFER &amp; RETRY</button></div>}
+
  </div>;
 }
