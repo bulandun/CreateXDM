@@ -5113,5 +5113,20 @@
     ],
     "confidence": 0.95,
     "jd": 0.8
+  },
+  "IMG_4915.JPG": {
+    "hash": "e7b8b84ae01f2d19662685cf42876f999f0bddc1d1fbaf13496b99ba94a2d609",
+    "caption": "A man with light brown, curly hair and blue eyes, wearing a blue sweater over a white collared shirt, looking directly at the camera.",
+    "categories": [],
+    "keywords": [
+      "man",
+      "curly hair",
+      "blue eyes",
+      "blue sweater",
+      "white collared shirt",
+      "facial hair"
+    ],
+    "confidence": 0.9,
+    "jd": 0
   }
 }
