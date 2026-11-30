@@ -35,6 +35,8 @@ const recruiterPrompts=[
  {id:"agency",label:"Agency collaboration",query:"Agency and supplier management",next:["brand","storytelling","leadership"]},
  {id:"ai",label:"Generative AI workflows",query:"Generative AI creative workflows",next:["digital","leadership","storytelling"]},
  {id:"storytelling",label:"Brand films & storytelling",query:"Film and documentary storytelling",next:["brand","agency","ai"]},
+ {id:"guidelines",label:"Brand guidelines",query:"Brand guidelines",next:["agency","brand","storytelling"]},
+ {id:"education",label:"Creative education",query:"Creative education workshops and teaching",next:["ai","innovation","leadership"]},
  {id:"brand",label:"Global brand development",query:"Brand development and campaigns",next:["agency","product","storytelling"]},
  {id:"digital",label:"Digital product design",query:"Digital product design",next:["ai","innovation","leadership"]},
  {id:"product",label:"Physical products",query:"Product",next:["brand","innovation","agency"]},
@@ -44,11 +46,11 @@ const recruiterPrompts=[
 ];
 function guidedPrompts(query:string,theme:string,history:string[]){
  const q=query.toLowerCase();
- const aliases:Record<string,string>={ "creative-role":"leadership",agency:"agency",guidelines:"agency",brand:"brand",film:"storytelling",digital:"digital",technology:"ai",innovation:"innovation",physical:"product",events:"events",education:"innovation"};
+ const aliases:Record<string,string>={ "creative-role":"leadership",agency:"agency",guidelines:"guidelines",brand:"brand",film:"storytelling",digital:"digital",technology:"ai",innovation:"innovation",physical:"product",events:"events",education:"education"};
  const current=recruiterPrompts.find(p=>p.query.toLowerCase()===q)||recruiterPrompts.find(p=>p.id===aliases[theme]);
  const relevant=current?.next||(/\b(ai|generative|agentic)\b/i.test(q)?["digital","leadership","innovation"]:/\b(b2b|enterprise|technical)\b/i.test(q)?["complex","storytelling","ai"]:["leadership","agency","ai","storytelling"]);
- const ids=[...new Set([...relevant,"leadership","agency","ai","storytelling","events","digital"])];
- return ids.map(id=>recruiterPrompts.find(p=>p.id===id)!).filter(p=>p&&p.id!==current?.id&&!history.some(h=>h.toLowerCase()===p.query.toLowerCase())).slice(0,query?2:4);
+ const ids=[...new Set([...relevant,"leadership","agency","ai","storytelling","guidelines","education","events","digital"])];
+ return ids.map(id=>recruiterPrompts.find(p=>p.id===id)!).filter(p=>p&&p.id!==current?.id&&!history.some(h=>h.toLowerCase()===p.query.toLowerCase())).slice(0,query?2:6);
 }
 
 const elder="https://res.cloudinary.com/gz176tbz/image/upload/f_auto,q_auto,w_700/";
@@ -365,8 +367,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
     <textarea ref={input} id="portfolio-intention" value={draft} onChange={e=>setDraft(e.target.value)} rows={draft.length>300?3:1} maxLength={9000} placeholder={brief?"Explore further…":"What would you like to explore?"} className="pe-prompt-input max-h-[18dvh] min-w-0 flex-1 resize-none bg-transparent leading-relaxed text-[#171b16] outline-none" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void compose(draft,!!brief);}}}/>
     <motion.button whileHover={reduced?undefined:{scale:1.035}} whileTap={reduced?undefined:{scale:.92}} type="submit" disabled={!draft.trim()} aria-label="Explore your intention" className="pe-submit flex shrink-0 items-center justify-center rounded-full text-xl text-[#171b16] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]">→</motion.button>
    </div>
-   {!draft.trim()&&!busy&&!pair.length&&<motion.div layout={!reduced} className={"flex flex-wrap items-center gap-x-4 gap-y-2 "+(brief?"mt-2":"mt-5 justify-center")}><span className="text-[10px] text-[#697064]">{brief?"Explore next":"Try exploring"}</span>{contextualHints.map(h=><button type="button" key={h.id} onClick={()=>{setDraft(h.query);input.current?.focus();}} title={h.query} className="text-xs text-[#416000] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#416000]">{h.label} <span aria-hidden="true">↗</span></button>)}</motion.div>}
-   <p className="mt-2 text-[10px] leading-tight text-[#697064]">Your submitted request may be sent to Gemini. Please omit confidential details.</p>
+   {!draft.trim()&&!busy&&!pair.length&&<motion.div layout={!reduced} className={"flex flex-wrap items-center gap-2 "+(brief?"mt-2":"mt-5 justify-center")}><span className="text-[10px] text-[#697064]">{brief?"Explore next":"Try exploring"}</span>{contextualHints.map(h=><button type="button" key={h.id} onClick={()=>{setDraft(h.query);input.current?.focus();}} title={h.query} className="rounded-full border border-[#a3d744] bg-white px-3 py-1.5 text-xs text-[#416000] transition-colors hover:bg-[#edffc9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]">{h.label} <span aria-hidden="true">↗</span></button>)}</motion.div>}
+   <p className={(brief?"mt-2":"mt-10 sm:mt-12")+" text-center text-[10px] leading-tight text-[#697064]"}>Your submitted request may be sent to Gemini. Please omit confidential details.</p>
   </motion.form>
  </motion.header>
  {brief&&<motion.div initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.35}} className="relative flex min-h-0 flex-1 gap-4 px-5 pb-4 pt-3 sm:px-8 lg:gap-7 lg:px-12">
