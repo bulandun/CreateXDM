@@ -33,26 +33,27 @@ const inquiry:Record<string,string>={
  research:"How are you exploring the future of AI interfaces?"
 };
 const recruiterPrompts=[
- {id:"leadership",label:"Creative leadership",query:"Senior creative leadership",next:["agency","storytelling","ai"]},
- {id:"agency",label:"Agency collaboration",query:"Agency and supplier management",next:["brand","storytelling","leadership"]},
- {id:"ai",label:"Generative AI workflows",query:"Generative AI creative workflows",next:["designxdm","digital","leadership"]},
+ {id:"leadership",label:"Creative leadership",query:"Senior creative leadership",next:["brand","agency","ai"]},
+ {id:"ai",label:"AI-powered creative workflows",query:"Generative AI creative workflows",next:["designxdm","digital","innovation"]},
+ {id:"complex",label:"Technical & B2B storytelling",query:"Technical and business storytelling",next:["storytelling","leadership","innovation"]},
+ {id:"brand",label:"Global brands & campaigns",query:"Brand development and campaigns",next:["agency","guidelines","storytelling"]},
+ {id:"storytelling",label:"Film & visual storytelling",query:"Film and documentary storytelling",next:["complex","brand","ai"]},
+ {id:"events",label:"Experiential marketing",query:"Events and experiential design",next:["brand","agency","innovation"]},
+ {id:"digital",label:"Interactive & technology design",query:"Digital product design",next:["ai","innovation","designxdm"]},
+ {id:"agency",label:"Cross-functional collaboration",query:"Agency and supplier management",next:["brand","storytelling","leadership"]},
  {id:"designxdm",label:"Explore DesignXDM",query:"DesignXDM",next:["ai","digital","innovation"]},
- {id:"storytelling",label:"Brand films & storytelling",query:"Film and documentary storytelling",next:["brand","agency","ai"]},
  {id:"guidelines",label:"Brand guidelines",query:"Brand guidelines",next:["agency","brand","storytelling"]},
  {id:"education",label:"Creative education",query:"Creative education workshops and teaching",next:["ai","innovation","leadership"]},
- {id:"brand",label:"Global brand development",query:"Brand development and campaigns",next:["agency","product","storytelling"]},
- {id:"digital",label:"Digital product design",query:"Digital product design",next:["ai","innovation","leadership"]},
  {id:"product",label:"Physical products",query:"Product",next:["brand","innovation","agency"]},
- {id:"innovation",label:"Innovation with impact",query:"Innovation",next:["digital","ai","leadership"]},
- {id:"events",label:"Experiential design",query:"Events and experiential design",next:["agency","brand","leadership"]},
- {id:"complex",label:"Complex ideas, clear stories",query:"Technical and business storytelling",next:["storytelling","ai","leadership"]}
+ {id:"innovation",label:"Innovation with impact",query:"Innovation",next:["digital","ai","leadership"]}
 ];
 function guidedPrompts(query:string,theme:string,history:string[]){
  const q=query.toLowerCase();
- const aliases:Record<string,string>={ "creative-role":"leadership",agency:"agency",guidelines:"guidelines",brand:"brand",film:"storytelling",digital:"digital",technology:"ai",innovation:"innovation",physical:"product",events:"events",education:"education"};
+ const aliases:Record<string,string>={"creative-role":"leadership",agency:"agency",guidelines:"guidelines",brand:"brand",film:"storytelling",digital:"digital",technology:"digital",ai:"ai",complex:"complex",innovation:"innovation",physical:"product",events:"events",education:"education"};
  const current=recruiterPrompts.find(p=>p.query.toLowerCase()===q)||recruiterPrompts.find(p=>p.id===aliases[theme]);
- const relevant=current?.next||(/\b(ai|generative|agentic)\b/i.test(q)?["digital","leadership","innovation"]:/\b(b2b|enterprise|technical)\b/i.test(q)?["complex","storytelling","ai"]:["leadership","agency","ai","storytelling"]);
- const ids=[...new Set([...relevant,"leadership","agency","ai","storytelling","guidelines","education","events","digital"])];
+ const opening=["leadership","ai","complex","brand","events","digital"];
+ const relevant=current?.next||(/\b(ai|generative|agentic)\b/i.test(q)?["digital","leadership","innovation"]:/\b(b2b|enterprise|technical)\b/i.test(q)?["complex","storytelling","ai"]:opening);
+ const ids=[...new Set([...(query?relevant:opening),...opening,"storytelling","agency","guidelines","education"])];
  return ids.map(id=>recruiterPrompts.find(p=>p.id===id)!).filter(p=>p&&p.id!==current?.id&&!history.some(h=>h.toLowerCase()===p.query.toLowerCase())).slice(0,query?2:6);
 }
 
@@ -458,7 +459,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
     <textarea ref={input} id="portfolio-intention" value={draft} onChange={e=>setDraft(e.target.value)} rows={draft.length>300?3:1} maxLength={9000} placeholder={brief?"Explore further…":"What would you like to explore?"} className="pe-prompt-input max-h-[18dvh] min-w-0 flex-1 resize-none bg-transparent leading-relaxed text-[#171b16] outline-none" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void compose(draft,!!brief);}}}/>
     <motion.button whileHover={reduced?undefined:{scale:1.035}} whileTap={reduced?undefined:{scale:.92}} type="submit" disabled={!draft.trim()} aria-label="Explore your intention" className="pe-submit flex shrink-0 items-center justify-center rounded-full text-xl text-[#171b16] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]">→</motion.button>
    </div>
-   {!draft.trim()&&!busy&&!pair.length&&<motion.div layout={!reduced} className={"flex flex-wrap items-center gap-2 "+(brief?"mt-2":"mt-5 justify-center")}><span className="text-[10px] text-[#697064]">{brief?"Explore next":"Try exploring"}</span>{contextualHints.map(h=><button type="button" key={h.id} onClick={()=>{setDraft(h.query);input.current?.focus();}} title={h.query} className="rounded-full border border-[#a3d744] bg-white px-3 py-1.5 text-xs text-[#416000] transition-colors hover:bg-[#edffc9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]">{h.label} <span aria-hidden="true">↗</span></button>)}</motion.div>}
+   {!draft.trim()&&!busy&&!pair.length&&<motion.div layout={!reduced} className={"flex flex-wrap items-center gap-2 "+(brief?"mt-2":"mt-5 justify-center")}><span className="text-[10px] text-[#697064]">{brief?"Explore next":"Try exploring"}</span>{contextualHints.map(h=><button type="button" key={h.id} onClick={()=>{void compose(h.query,!!brief);}} title={h.query} className="rounded-full border border-[#a3d744] bg-white px-3 py-1.5 text-xs text-[#416000] transition-colors hover:bg-[#edffc9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]">{h.label} <span aria-hidden="true">↗</span></button>)}</motion.div>}
    {!brief&&<div className="mt-7 flex flex-col items-center gap-3"><div className="flex items-center gap-3 text-[11px] font-semibold tracking-[.12em] text-[#697064]"><span aria-hidden="true" className="h-px w-12 bg-[#d8ddd3]"/>OR<span aria-hidden="true" className="h-px w-12 bg-[#d8ddd3]"/></div><motion.button ref={resumeLauncher} type="button" whileHover={reduced?undefined:{scale:1.04}} whileTap={reduced?undefined:{scale:.96}} onClick={()=>setResumeGame(true)} className="inline-flex items-center gap-2 border border-[#79a900] bg-[#c7fa42] px-4 py-2 text-[11px] font-bold tracking-[.12em] text-[#171b16] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]"><span aria-hidden="true">▸</span> PLAY MY PORTFOLIO</motion.button></div>}
    <p className={(brief?"mt-2":"mt-10 sm:mt-12")+" text-center text-[10px] leading-tight text-[#697064]"}>Your submitted request may be sent to Gemini. Please omit confidential details.</p>
   </motion.form>
