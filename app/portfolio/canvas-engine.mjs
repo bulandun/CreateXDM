@@ -58,8 +58,11 @@ export function interpretExploration(query,events){
 // Editorial composition is based on the actual evidence being presented.
 export function compositionProfile(query,ids=[],focused=false){
  const q=query.toLowerCase();
+ if(ids[0]==="designxdm"&&focused)return {style:"lab",limit:7};
+ if(ids[0]==="bloodhound"&&focused)return {style:"cinematic",limit:6};
+ if(/\b(guidelines?|visual identity|voice and tone|brand standards|typography)\b/.test(q))return {style:"editorial",limit:6};
  const themes=[
- ["cinematic",["lynk","micro04","geely"],/\b(automotive|design|brand|mobility|photography|film|campaign)\b/],
+ ["cinematic",["lynk","micro04","geely","bloodhound"],/\b(automotive|design|brand|mobility|photography|film|campaign)\b/],
  ["pixel",["eldernight","flightfee"],/\b(gaming|games?|pixel|eldernight|flight fee)\b/],
  ["workshop",["unblank","colab"],/\b(education|school|coding|robotics|workshops?|students|learning)\b/],
  ["research",["research","reports","field","designxdm"],/\b(research|academic|science|publication|culture|ai|evidence)\b/]

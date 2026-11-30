@@ -102,3 +102,21 @@
 .pe-root.pe-workshop .pe-media .pe-image{object-position:center 40%}
 .pe-root .pe-grid .pe-tile{align-self:stretch}
 @media(max-width:640px){.pe-root.pe-cinematic .pe-grid,.pe-root.pe-research .pe-grid{gap:10px}}
+
+/* Adaptive exhibition: distinct subject-led proportions, no extra navigation. */
+.pe-root .pe-surprise{color:#416000;font-size:11px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;border-bottom:1px solid #a3d744;padding:3px 0;transition:color .2s}
+.pe-root .pe-surprise:hover{color:#141714;border-color:#416000}
+.pe-root .pe-surprise:focus-visible{outline:2px solid #416000;outline-offset:4px}
+.pe-root .pe-pair-label{background:#fff;color:#171b16;border-left:3px solid var(--lime);max-width:calc(100% - 16px)}
+.pe-root.pe-editorial .pe-grid{gap:16px}
+.pe-root.pe-editorial .pe-media .pe-image{object-fit:contain}
+.pe-root.pe-editorial .pe-image-reveal{background:#f2f5eb}
+.pe-root.pe-lab .pe-grid{gap:14px}
+.pe-root.pe-lab .pe-media>div{background:#f6f7f3}
+.pe-root.pe-lab .pe-media .pe-image{object-fit:contain}
+.pe-root.pe-lab .pe-fragment{border-top:2px solid #a3d744}
+.pe-root.pe-lab .pe-hero-proof .pe-fragment{background:var(--lime)}
+.pe-root.pe-lab .pe-image-reveal{background:#eef4e5}
+.pe-root.pe-cinematic .pe-lead .pe-image-reveal{background:#1c2419}
+@media(max-width:640px){.pe-root.pe-curated .pe-surprise{font-size:10px}.pe-root.pe-editorial .pe-grid,.pe-root.pe-lab .pe-grid{gap:10px}.pe-root.pe-curated header>div:first-child{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.pe-root .pe-surprise{transition:none}}

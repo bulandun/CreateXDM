@@ -165,6 +165,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const [lines,setLines]=useState<{id:string;x1:number;y1:number;x2:number;y2:number}[]>([]);
  const [fit,setFit]=useState({width:0,height:0});
  const [moreEvidence,setMoreEvidence]=useState(false);
+ const discoveryCursor=useRef(0);
  const board=useRef<HTMLDivElement>(null);
  const [canvasNode,setCanvasNode]=useState<HTMLDivElement|null>(null);
  const attachCanvas=useCallback((node:HTMLDivElement|null)=>{setCanvasNode(node);},[]);
@@ -354,6 +355,14 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
    let frame=0;const until=performance.now()+850;const tick=()=>{update();if(performance.now()<until)frame=requestAnimationFrame(tick);};frame=requestAnimationFrame(tick);
    const observer=new ResizeObserver(update);observer.observe(el);return()=>{cancelAnimationFrame(frame);observer.disconnect();};
  },[signature,selected,selectionProject,tab,about,dossier,pair.join(":"),pairKey,zoom,fit.width,fit.height,panel,explorationAnchor]);
+ function surprise(){
+  const options=[["bloodhound","unblank"],["designxdm","eldernight"],["lynk","designxdm"],["micro04","reports"],["research","flightfee"],["colab","unblank"],["geely","lynk"]].filter(ids=>candidatesFor(ids).length>0&&ids.every(id=>!!getProject(id)));
+  if(!options.length)return;
+  const current=options.findIndex(ids=>pair.length===2&&ids.every(id=>pair.includes(id)));
+  const index=current>=0?(current+1)%options.length:discoveryCursor.current%options.length;
+  discoveryCursor.current=(index+1)%options.length;
+  setSelected(null);setMoreEvidence(false);setZoom(100);void connect(options[index][0],options[index][1]);
+ }
  function stopPair(){pairSeq.current++;pairRequest.current?.abort();setPairBusy(false);}
  function clearPair(){stopPair();setPair([]);setPairKey("");setPairSuggestions([]);setCompareMode(false);setPairSource("local");}
  async function connect(a:string,b:string){
@@ -386,23 +395,35 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function toggleSave(id:string){setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);}
  const columns=fit.width<480?2:fit.width<850?3:4;
  const canvasScale=zoom/100;
+ // Presentation only: preserve every selected search result and its order.
  const spanFor=(t:Tile,i:number)=>{
   if(columns<=2)return 1;
-  const visual=t.kind==="image"||t.kind==="video";
-  if(i===0&&visual)return profile.style==="cinematic"&&columns===4&&!panel&&pair.length!==2?3:2;
-  if(profile.style==="research"&&!visual&&t.label.length>25)return 2;
-  if(profile.style==="workshop"&&visual&&i===3&&columns===4)return 2;
-  return moreEvidence&&t.label.length>36?2:1;
+  const media=t.kind==="image"||t.kind==="video";
+  if(pair.length===2)return media&&i<2&&columns===4?2:1;
+  if(moreEvidence)return i===0&&media?2:1;
+  if(profile.style==="cinematic"&&media&&i===0)return columns===4&&!panel?3:2;
+  if(profile.style==="editorial")return (i===0||i===3)&&media?2:1;
+  if(profile.style==="lab")return media&&(i===0||i===1||i===3)&&columns===4?2:1;
+  if(profile.style==="pixel")return media&&(i===0||i===3)?2:1;
+  if(profile.style==="workshop")return media&&(i===0||i===3)?2:1;
+  if(profile.style==="research")return i===0&&media?2:!media&&t.label.length>25?2:1;
+  return i===0&&media?2:1;
  };
- let rows=1,occupied=0;
- all.forEach((t,i)=>{const span=spanFor(t,i);if(occupied+span>columns){rows++;occupied=0;}occupied+=span;});
- const tileHeight=fit.height>100&&zoom===100&&!moreEvidence?Math.max(135,Math.min(profile.style==="cinematic"?360:290,Math.floor((fit.height-24-(rows-1)*16)/rows))):180;
+ const rowFor:number[]=[];let occupied=0,row=0;
+ all.forEach((t,i)=>{const span=spanFor(t,i);if(occupied+span>columns){row++;occupied=0;}rowFor[i]=row;occupied+=span;});
+ const rows=row+1;
+ const isCompact=zoom===100&&!moreEvidence;
+ const weights=Array.from({length:rows},(_,r)=>pair.length===2?1:profile.style==="cinematic"&&r===0?1.45:profile.style==="editorial"&&r===0?1.15:profile.style==="lab"&&r===0?1.2:1);
+ const weightSum=weights.reduce((a,b)=>a+b,0);
+ const gap=profile.style==="pixel"?8:profile.style==="research"?20:16;
+ const baseHeight=fit.height>100&&isCompact?Math.max(125,Math.min(310,Math.floor((fit.height-24-(rows-1)*gap)/weightSum))):180;
+ const heightFor=(i:number)=>Math.round(baseHeight*(isCompact?weights[rowFor[i]]||1:1));
  return <div className={"pe-root "+(brief?"pe-curated pe-"+profile.style+" ":"")+"flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#ffffff] text-[#171b16]"} style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
  <div className="flex min-h-0 flex-1 flex-col">
  <motion.header layout={!reduced} transition={{layout:{type:"spring",stiffness:210,damping:30}}} className={brief?"shrink-0 px-5 pt-4 pb-2 sm:px-8 lg:px-12":"flex flex-1 flex-col items-center justify-center px-6 py-8"}>
   <div className={brief?"flex w-full items-center justify-between gap-3":"w-full max-w-[680px]"}>
    <motion.h1 layout={!reduced} className={brief?"text-[11px] uppercase font-medium tracking-[.19em]":"pe-display text-center text-[clamp(2rem,5.6vw,4.2rem)] font-normal leading-tight tracking-[-.04em]"}>{brief?"Brendan Donnelly / Adaptive portfolio":"Welcome to my portfolio"}<span style={{color:accent}}>.</span></motion.h1>
-   {brief&&<div className="flex items-center gap-4">{prior.length>1&&<button onClick={undo} className={soft}>↶ Undo</button>}<button onClick={()=>{setAbout(v=>!v);setPanel(true);setDossier(false);}} className={soft}>About</button><button className={soft} onClick={reset}>Reset</button></div>}
+   {brief&&<div className="flex items-center gap-4">{prior.length>1&&<button onClick={undo} className={soft}>↶ Undo</button>}<button onClick={surprise} className="pe-surprise" title="Discover an unexpected connection between documented projects">Surprise me <span aria-hidden="true">↗</span></button><button onClick={()=>{setAbout(v=>!v);setPanel(true);setDossier(false);}} className={soft}>About</button><button className={soft} onClick={reset}>Reset</button></div>}
   </div>
   <motion.form layout={!reduced} onSubmit={submit} className={brief?"mt-4 mx-auto w-full max-w-[1450px]":"mt-8 w-full max-w-[590px]"}>
    <label htmlFor="portfolio-intention" className="sr-only">{brief?"Explore further":"What would you like to explore?"}</label>
@@ -424,7 +445,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   <div ref={attachCanvas} className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-sm" aria-label="Adaptive visual portfolio canvas">
    <motion.div ref={board} layout={!reduced} transition={{layout:{type:"spring",stiffness:210,damping:30}}} className="pe-grid relative mx-auto grid min-h-full content-start items-stretch gap-3 pb-3 pt-1 sm:gap-3.5" style={{gridTemplateColumns:"repeat("+columns+", minmax(0,1fr))",width:canvasScale*100+"%",minWidth:columns*78+"px"}}>
     <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden="true">{lines.map(l=><motion.path key={l.id} d={"M "+l.x1+" "+l.y1+" C "+l.x1+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+l.y2} fill="none" stroke="#79a900" strokeWidth="1.2" initial={reduced?false:{opacity:0}} animate={{opacity:.48}} transition={{duration:reduced?0:.5}}/>)}</svg>
-    <AnimatePresence mode="popLayout" initial={true}>{all.map((t,i)=>{const p=getProject(t.project)!;const active=selected===t.id||pair.includes(t.project);const connected=links.some(r=>r.id===t.project);const featured=spanFor(t,i)>1;const isMedia=t.kind==="image"||t.kind==="video";return <motion.button ref={el=>{tileRefs.current[t.id]=el;}} layout={!reduced} key={t.id} initial={reduced?false:{opacity:0,scale:.97,y:20}} animate={{y:0,opacity:pair.length===2&&!pair.includes(t.project)&&t.project!==connection?.bridge?0.78:1,scale:1}} exit={reduced?{opacity:0}:{opacity:0,scale:.96,y:-8}} whileTap={reduced?undefined:{scale:.985}} transition={{layout:{type:"spring",stiffness:220,damping:29},opacity:{duration:reduced?0:.3,delay:reduced?0:Math.min(i*.065,.32)},y:{duration:reduced?0:.45,delay:reduced?0:Math.min(i*.065,.32)},scale:{duration:reduced?0:.3}}} onClick={e=>selectTile(t,e.shiftKey)} onDoubleClick={()=>enterFocus(t.project)} aria-label={p.title+": "+t.label} aria-pressed={active} className={"pe-tile "+(i===0?"pe-lead ":"")+(t.id===explorationAnchor?"pe-anchor ":"")+"group relative min-w-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#416000] "+(active?"pe-active ":"")+(t.id===heroProof?"pe-hero-proof ":"")+(isMedia?"pe-media":"")} style={{gridColumn:featured?"span 2":"span 1"}}><div className={"relative rounded-md "+(isMedia?"overflow-hidden bg-[#f2f4ef]":"")} style={{minHeight:tileHeight,height:isMedia?tileHeight:"100%"}}><TileContent key={t.id} tile={t} p={p}/>{isMedia&&!reduced&&<motion.span aria-hidden="true" className="pe-image-reveal" initial={profile.style==="pixel"?{scaleY:1}:{scaleX:1}} animate={profile.style==="pixel"?{scaleY:0}:{scaleX:0}} transition={{duration:profile.style==="pixel"?.24:.65,delay:Math.min(i*.065,.32),ease:profile.style==="pixel"?"linear":[.22,1,.36,1]}}/>}{connected&&!active&&tab==="selection"&&pair.length!==2&&<span className="absolute right-2 top-2 rounded-full bg-[#ffffff]/90 px-1.5 text-[11px] text-[#79a900]" aria-label="Connected project">✦</span>}{pair.includes(t.project)&&<span className="absolute left-1.5 top-1.5 rounded-full bg-[#416000] px-2 py-1 text-[9px] text-white">{pair.indexOf(t.project)+1}</span>}{(t.video||t.watch?.includes("youtube.com"))&&<span className="absolute inset-0 flex items-center justify-center text-2xl text-white">▶</span>}{isMedia&&<span className="absolute bottom-0 left-0 right-0 bg-[#171b16]/60 px-3 py-2 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{p.title} · {t.label}</span>}</div></motion.button>;})}</AnimatePresence>
+    <AnimatePresence mode="popLayout" initial={true}>{all.map((t,i)=>{const p=getProject(t.project)!;const active=selected===t.id||pair.includes(t.project);const connected=links.some(r=>r.id===t.project);const span=spanFor(t,i);const isMedia=t.kind==="image"||t.kind==="video";return <motion.button ref={el=>{tileRefs.current[t.id]=el;}} layout={!reduced} key={t.id} initial={reduced?false:{opacity:0,scale:profile.style==="pixel"?1:.96,y:profile.style==="pixel"?0:24}} animate={{y:0,opacity:pair.length===2&&!pair.includes(t.project)&&t.project!==connection?.bridge?0.78:1,scale:1}} exit={reduced?{opacity:0}:{opacity:0,scale:.96,y:-8}} whileTap={reduced?undefined:{scale:.985}} transition={{layout:{type:"spring",stiffness:220,damping:29},opacity:{duration:reduced?0:.3,delay:reduced?0:Math.min(i*.085,.42)},y:{duration:reduced?0:.55,delay:reduced?0:Math.min(i*.085,.42)},scale:{duration:reduced?0:.3}}} onClick={e=>selectTile(t,e.shiftKey)} onDoubleClick={()=>enterFocus(t.project)} aria-label={p.title+": "+t.label} aria-pressed={active} className={"pe-tile "+(i===0?"pe-lead ":"")+(t.id===explorationAnchor?"pe-anchor ":"")+"group relative min-w-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#416000] "+(active?"pe-active ":"")+(t.id===heroProof?"pe-hero-proof ":"")+(isMedia?"pe-media":"")} style={{gridColumn:"span "+span}}><div className={"relative rounded-md "+(isMedia?"overflow-hidden bg-[#f2f4ef]":"")} style={{minHeight:heightFor(i),height:isMedia?heightFor(i):"100%"}}><TileContent key={t.id} tile={t} p={p}/>{isMedia&&!reduced&&<motion.span aria-hidden="true" className="pe-image-reveal" initial={profile.style==="pixel"?{scaleY:1}:{scaleX:1}} animate={profile.style==="pixel"?{scaleY:0}:{scaleX:0}} transition={{duration:profile.style==="pixel"?.24:profile.style==="cinematic"?.85:.55,delay:Math.min(i*.085,.42),ease:profile.style==="pixel"?"linear":[.22,1,.36,1]}}/>}{connected&&!active&&tab==="selection"&&pair.length!==2&&<span className="absolute right-2 top-2 rounded-full bg-[#ffffff]/90 px-1.5 text-[11px] text-[#79a900]" aria-label="Connected project">✦</span>}{pair.includes(t.project)&&<span className="pe-pair-label absolute left-2 top-2 px-2 py-1 text-[10px]">{getProject(t.project)?.title}</span>}{(t.video||t.watch?.includes("youtube.com"))&&<span className="absolute inset-0 flex items-center justify-center text-2xl text-white">▶</span>}{isMedia&&<span className="absolute bottom-0 left-0 right-0 bg-[#171b16]/60 px-3 py-2 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{p.title} · {t.label}</span>}</div></motion.button>;})}</AnimatePresence>
    </motion.div>
 
   </div>
