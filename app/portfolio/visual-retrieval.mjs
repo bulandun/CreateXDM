@@ -4,7 +4,7 @@ export function contextualizeVisual(t,index,query=""){
  let name;try{name=decodeURIComponent(t.src?.split("/").pop()||"");}catch{return t}
  const v=index[name];if(!v)return t;
  const reviewed=approved[v.hash];
- if(reviewed)return {...t,project:reviewed.project,label:reviewed.title,meaning:reviewed.contribution,approved:true,visualCaption:v.caption,tags:[...v.keywords,...reviewed.roles,reviewed.title,reviewed.contribution].join(" ")};
+ if(reviewed){const micro=/^04\.[1-5]\.png$/i.test(name)&&reviewed.project==="lynk";return {...t,project:micro?"micro04":reviewed.project,label:micro?t.label:reviewed.title,meaning:reviewed.contribution,approved:true,visualCaption:v.caption,tags:[t.tags||"",...v.keywords,...reviewed.roles,reviewed.title,reviewed.contribution].join(" ")};}
  if(v.confidence<.8)return t;
  const visible=(v.caption+" "+v.keywords.join(" "));
  const cats=v.categories;
