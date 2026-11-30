@@ -7,7 +7,7 @@ import type {Project} from "./intent-engine.mjs";
 type Visual={src:string;alt:string;caption:string};
 const elder=(path:string)=>"https://res.cloudinary.com/gz176tbz/image/upload/f_auto,q_auto,w_1000/"+path;
 const gallery:Record<string,Visual[]>={
- designxdm:[],
+ designxdm:[{"src":"/portfolio/Screenshot%202026-11-29%20at%2017.16.35.png","alt":"DesignXDM GPT — visual ideation assistant","caption":"DesignXDM GPT — visual ideation assistant"},{"src":"/portfolio/Screenshot%202026-11-29%20at%2017.31.37.png","alt":"ChatGPT integration — EV design exploration","caption":"ChatGPT integration — EV design exploration"},{"src":"/portfolio/adobe.design.product.png","alt":"Adobe Express — Football Shirt Designer","caption":"Adobe Express — Football Shirt Designer"},{"src":"/portfolio/adobe.design.product2.png","alt":"Aura Labs — AI social graphics","caption":"Aura Labs — AI social graphics"}],
  unblank:[
   {src:"/hackathon/01.png",alt:"Growth and Friendship student football shirt design",caption:"Growth & Friendship / Student design"},
   {src:"/hackathon/m01.png",alt:"Student research mood board for the Growth and Friendship football shirt",caption:"Research and visual ideation / Student mood board"},

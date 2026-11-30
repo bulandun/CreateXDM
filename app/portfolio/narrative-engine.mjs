@@ -2,6 +2,10 @@ import {projects,planIntent,getProject} from "./intent-engine.mjs";
 export const fields=["overview","process","evidence","tech"];
 export const formats=["editorial","visual","evidence"];
 const additional=[
+["designxdm","gpt","100,000+ GPT conversations","Developed a visual ideation GPT that reached more than 100,000 conversations and was recognised as GPT of the Week twice, according to the portfolio owner’s reported metrics."],
+["designxdm","football","Football Shirt Designer · Adobe Express","Designed and developed an Adobe Express add-on for exploring football-shirt concepts, customising patterns and creating mock-ups."],
+["designxdm","aura","Aura Labs · Adobe Express","Designed and developed an Adobe Express add-on for AI-assisted social graphics, visual styles and formats across social platforms."],
+["designxdm","workflow","Thinking before the making","DesignXDM positions AI as a visual ideation partner between the prompt and final output, drawing together human-created references, trusted archives, institutions and generative models. The product supports rather than replaces human creative decision-making."],
 ["designxdm","integrations","Two Adobe Express add-ons · One ChatGPT plugin","Designed, developed and published two Adobe Express add-ons and a ChatGPT plugin."],
 ["lynk","brandidentity","Visual identity · Fitch collaboration","Worked with Fitch on the Lynk & Co visual identity, responsible for creative direction, localisation and implementation in China. March 2017 Quickstart Guidelines document the logotype, colour, typography, framing system and art direction."],
 ["lynk","agencyworkflow","Creative suppliers · Fitch & Dentsu","Collaborated with Fitch, Dentsu, designers and production suppliers on developing brand materials and translating brand standards into creative deliverables."],
