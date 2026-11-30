@@ -95,11 +95,30 @@ function diversifyBoard(pool:Tile[],recent:string[],query:string):Tile[]{
 }
 
 function isMicroMobilityRequest(q:string){return /\b(?:04|micro[\s-]*mobility|bicycles?|bikes?|scooters?)\b/i.test(q)&&!/\b(?:exclude|without|not|compare|comparison|connection|connections|versus|vs|bloodhound|co\s*:\s*lab|events?|workshops?)\b/i.test(q);}
+// Use visual identity rather than tile IDs: the archive can reference the same file many times.
+function uniqueVisuals(tiles:Tile[],preferred?:string|null):Tile[]{
+ const result:Tile[]=[],positions=new Map<string,number>();
+ for(const t of tiles){
+  let key="tile:"+t.id;
+  if(t.src){
+   let name="";try{name=decodeURIComponent(t.src.split("/").pop()||"");}catch{}
+   const record=(visualIndex as Record<string,{hash:string}>)[name];
+   key=/^b966ad5077651be248bf778ce839216d(?: \d+)?\.jpg$/i.test(name)?"photo:night-car-illuminated-suits":record?.hash?"hash:"+record.hash:"src:"+t.src;
+  }else if(t.video)key="video:"+t.video;
+  const pos=positions.get(key);
+  if(pos===undefined){positions.set(key,result.length);result.push(t);continue;}
+  const old=result[pos];
+  const quality=(v:Tile)=>Number(v.id===preferred)*100+Number(!!v.approved)*10+Number(v.project!=="visualarchive")*2+Number(!/ (?:[2-9]|\d{2,})\.[^.]+$/i.test(decodeURIComponentSafe(v.src||"")));
+  if(quality(t)>quality(old))result[pos]=t;
+ }
+ return result;
+}
+function decodeURIComponentSafe(value:string){try{return decodeURIComponent(value)}catch{return value}}
 function tilesFor(p:Project,available:string[]):Tile[]{
  const asset:Tile[]=p.asset&&available.includes(p.asset)?[{id:p.id+"-screen",project:p.id,src:p.asset,label:p.title+" screenshot",kind:"image" as const}]:[];
  const extra=projectFacts(p.id).filter(f=>f.label).map(f=>({id:f.id,project:p.id,label:f.label!,kind:"evidence" as const,fact:f.id}));
  const reviewed=Object.values(gallery).flat().map(t=>contextualizeVisual(t,visualIndex)).filter(t=>t.approved&&t.project===p.id); const visuals=Array.from(new Map([...asset,...(gallery[p.id]||[]).map(t=>{const c=contextualizeVisual(t,visualIndex);return p.id==="visualarchive"||c.approved?c:t}),...(p.id==="visualarchive"?[]:reviewed)].filter(t=>!t.approved||p.id==="visualarchive"||t.project===p.id).map(t=>[t.id,t])).values());
- return [...visuals,{id:p.id+"-text",project:p.id,label:p.headline,kind:"text"},{id:p.id+"-evidence",project:p.id,label:evidenceTitles[p.id]||p.headline,kind:"evidence",fact:p.id+".evidence"},...extra];
+ return [...uniqueVisuals(visuals),{id:p.id+"-text",project:p.id,label:p.headline,kind:"text"},{id:p.id+"-evidence",project:p.id,label:evidenceTitles[p.id]||p.headline,kind:"evidence",fact:p.id+".evidence"},...extra];
 }
 function TileContent({tile,p}:{tile:Tile;p:Project}){
  const [failed,setFailed]=useState(false);
@@ -270,7 +289,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const classified=(!focus&&!pair.length&&!explorationAnchor&&thematicBoard?.id!=="visualarchive")?rankClassified(gallery.visualarchive||[],visualIndex,thematicBoard?.id||null,latestIntent,recentVisuals):[];
  // Only confident image-level matches can join the curated board; never infer project credit.
  const candidatePool=classified.length?Array.from(new Map([...rankedPoolForComposition.slice(0,1),...classified,...rankedPoolForComposition.slice(1)].map(t=>[t.id,t])).values()):rankedPoolForComposition;
- const poolForComposition=(!focus&&!pair.length&&!explorationAnchor)?diversifyBoard(candidatePool,recentVisuals,latestIntent):candidatePool;
+ const uniquePool=uniqueVisuals(candidatePool,selected);
+ const poolForComposition=(!focus&&!pair.length&&!explorationAnchor)?diversifyBoard(uniquePool,recentVisuals,latestIntent):uniquePool;
  const concise:Tile[]=[];
  const counts=new Map<string,number>();
  for(const t of poolForComposition){
@@ -283,7 +303,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   concise.push(t);counts.set(t.project,count+1);
  }
  const documentPrefix=/\bpackaging\b/i.test(latestIntent)?"lynk-packaging-":/\b(studio photography|shooting guidelines|lighting)\b/i.test(latestIntent)?"lynk-studio-":selected?.startsWith("lynk-packaging-")?"lynk-packaging-":selected?.startsWith("lynk-studio-")?"lynk-studio-":null;
- const all=focus==="micro04"?(moreEvidence?uniqueFocused:uniqueFocused.filter(t=>t.kind==="image"||t.kind==="video")):thematicBoard?.id==="visualarchive"?poolForComposition:appTiles.length?(moreEvidence?poolForComposition:concise):thematicBoard?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence&&documentPrefix&&!pair.length?Array.from(new Map([...poolForComposition.filter(t=>t.id.startsWith(documentPrefix)),...(gallery.lynk||[]).filter(t=>t.id.startsWith(documentPrefix)),...poolForComposition.filter(t=>t.fact===(documentPrefix==="lynk-studio-"?"lynk.studio":"lynk.packaging")&&!t.src)].map(t=>[t.id,t])).values()):themedTiles.length?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
+ const rawBoard=focus==="micro04"?(moreEvidence?uniqueFocused:uniqueFocused.filter(t=>t.kind==="image"||t.kind==="video")):thematicBoard?.id==="visualarchive"?poolForComposition:appTiles.length?(moreEvidence?poolForComposition:concise):thematicBoard?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence&&documentPrefix&&!pair.length?Array.from(new Map([...poolForComposition.filter(t=>t.id.startsWith(documentPrefix)),...(gallery.lynk||[]).filter(t=>t.id.startsWith(documentPrefix)),...poolForComposition.filter(t=>t.fact===(documentPrefix==="lynk-studio-"?"lynk.studio":"lynk.packaging")&&!t.src)].map(t=>[t.id,t])).values()):themedTiles.length?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
+ const all=uniqueVisuals(rawBoard,selected);
  const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
  const candidates=pairCandidates;
  const connection=pairConnection;
