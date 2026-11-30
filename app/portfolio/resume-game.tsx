@@ -71,10 +71,10 @@ export default function ResumeGame({onClose}:{onClose:()=>void}){
  if(boss){
  const bx=755+Math.sin(t*.85)*55,by=240+Math.sin(t*1.7)*95;const exposed=coreHits>=6;const cycle=charge>.55?4.8:6;const phase=(t-bossStart)%cycle,reflecting=phase>=cycle*.55,warning=phase>=cycle*.43&&phase<cycle*.55;
  const coreY=by+45;
- if(t>=bossShotNext&&t-bossStart>2){bossShotNext=t+(charge>.55?1.25:2);enemyFire(bx-110,by,275);if(charge>.55){enemyFire(bx-100,by+45,265,.22);enemyFire(bx-100,by-45,265,-.22);}}
+ if(t>=bossShotNext&&t-bossStart>2){bossShotNext=t+(charge>.55?1.25:2)/.95;enemyFire(bx-110,by,261.25);if(charge>.55){enemyFire(bx-100,by+45,251.75,.22);enemyFire(bx-100,by-45,251.75,-.22);}}
  for(let j=shots.length-1;j>=0;j--){const p=shots[j];if(Math.abs(p.x-(bx-85))<55&&Math.abs(p.y-coreY)<35){shots.splice(j,1);if(!reflecting&&!exposed){coreHits++;tone(240,.12,"square",.04);burst(bx-85,coreY);bonus+=50;}}}
 
- rivalProgress=Math.min(1,rivalProgress+dt*.009);if(rivalProgress>=1){finish("lost");}
+ rivalProgress=Math.min(1,rivalProgress+dt*.00855);if(rivalProgress>=1){finish("lost");}
  if(t-bossStart<1.6){rect(0,180,W,95,"#090d20dd");label("WARNING: RIVAL RECRUITERS INBOUND",225,224,25,"#ffcc65");label("CAPTURE THE TALENT BEFORE THEY DO",260,253,18);}
  if(reflecting||warning){g.save();g.shadowBlur=20;g.shadowColor=reflecting?"#ff456a":"#ffc85d";g.strokeStyle=reflecting?"#ff456a":"#ffc85d";g.lineWidth=reflecting?6:2;g.beginPath();g.ellipse(bx-15,by,145,172,0,0,Math.PI*2);g.stroke();g.restore();}
  const rivalX=915-45*rivalProgress,rivalY=95+Math.sin(t*2)*15;if(artReady)sprite(1,rivalX,rivalY,76,58);else orb(rivalX,rivalY,18,"#ffcc65",t);label("RIVAL OFFER",804,72,12,"#ffcc65");
@@ -89,15 +89,15 @@ export default function ResumeGame({onClose}:{onClose:()=>void}){
  if(artReady){sprite(2,bx,by,390,390);if(faceReady){g.save();g.beginPath();g.ellipse(bx,by-45,53,72,0,0,Math.PI*2);g.clip();g.imageSmoothingEnabled=false;g.drawImage(face,bx-56,by-123,112,146);g.restore();}}
  if(!exposed){orb(bx-85,coreY,24,"#68f4df",t*2);label("SHIELD RELAY "+coreHits+"/6",570,390,13,"#68f4df");}
  const held=k.has(" ")||k.has("x")||k.has("X")||beam.current;
- const firing=held&&Math.abs(y-by)<125;
+ const firing=held&&Math.abs(y-by)<131.25;
  if(held&&t>=beamNext){beamNext=t+.24;tone(reflecting?155:330,.22,"triangle",.035,0,reflecting?95:460);}
  if(held&&!firing){g.strokeStyle="#c7fa4266";g.lineWidth=3;g.beginPath();g.moveTo(x+40,y);g.lineTo(bx-100,y);g.stroke();}
- if(firing&&!exposed&&!reflecting&&!warning&&t>=reflectNext){reflectNext=t+.55;coreHits++;burst(bx-85,coreY);}
- if(firing&&reflecting&&t>=reflectNext){reflectNext=t+.72;const dx=x-(bx-145),dy=y-by,len=Math.hypot(dx,dy)||1;reflected.push({x:bx-145,y:by,vx:dx/len*324,vy:dy/len*324});charge=Math.max(0,charge-.05);}
+ if(firing&&!exposed&&!reflecting&&!warning&&t>=reflectNext){reflectNext=t+.5225;coreHits++;burst(bx-85,coreY);}
+ if(firing&&reflecting&&t>=reflectNext){reflectNext=t+.72;const dx=x-(bx-145),dy=y-by,len=Math.hypot(dx,dy)||1;reflected.push({x:bx-145,y:by,vx:dx/len*307.8,vy:dy/len*307.8});charge=Math.max(0,charge-.05);}
  const active=firing&&exposed&&!reflecting&&!warning;
  if(firing&&reflecting){g.strokeStyle="#ff6078";g.lineWidth=4;g.beginPath();g.moveTo(x+40,y);g.lineTo(bx-145,by);g.stroke();}
  for(let j=reflected.length-1;j>=0;j--){const p=reflected[j];p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.x< -40||p.y<0||p.y>H){reflected.splice(j,1);continue;}g.save();g.shadowColor="#ff476e";g.shadowBlur=16;g.strokeStyle="#ff6588";g.lineWidth=7;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.065,p.y-p.vy*.065);g.stroke();g.restore();if(t>hit&&Math.hypot(p.x-x,p.y-y)<35){shield--;hit=t+1.2;burst(x,y);reflected.splice(j,1);if(shield<=0)finish("lost");}}
- if(active){charge=Math.min(1,charge+dt*.264);g.save();g.globalCompositeOperation="lighter";g.shadowColor=lime;g.shadowBlur=22;g.strokeStyle="#a5ed60";g.lineWidth=3+charge*5;for(let n=0;n<4;n++){g.beginPath();g.moveTo(x+36,y);for(let j=1;j<=24;j++){const q=j/24;g.lineTo(x+36+(bx-100-x-36)*q,y+(by-y)*q+Math.sin(q*25-t*13+n*1.6)*Math.sin(q*Math.PI)*25);}g.stroke();}g.restore();poly([[x+36,y-8],[bx-65,by-70],[bx-65,by+70],[x+36,y+8]],"rgba(199,250,66,.20)");for(let i=0;i<8;i++){const a=x+40+((t*230+i*72)%(bx-x-95));rect(a,y+(by-y)*(a-x)/(bx-x)-2,12,4,lime);}}else charge=Math.max(0,charge-dt*.004);
+ if(active){charge=Math.min(1,charge+dt*.2772);g.save();g.globalCompositeOperation="lighter";g.shadowColor=lime;g.shadowBlur=22;g.strokeStyle="#a5ed60";g.lineWidth=3+charge*5;for(let n=0;n<4;n++){g.beginPath();g.moveTo(x+36,y);for(let j=1;j<=24;j++){const q=j/24;g.lineTo(x+36+(bx-100-x-36)*q,y+(by-y)*q+Math.sin(q*25-t*13+n*1.6)*Math.sin(q*Math.PI)*25);}g.stroke();}g.restore();poly([[x+36,y-8],[bx-65,by-70],[bx-65,by+70],[x+36,y+8]],"rgba(199,250,66,.20)");for(let i=0;i<8;i++){const a=x+40+((t*230+i*72)%(bx-x-95));rect(a,y+(by-y)*(a-x)/(bx-x)-2,12,4,lime);}}else charge=Math.max(0,charge-dt*.004);
  label("CREATIVE COLOSSUS",640,57,17);label(!exposed?"LASER OR CAPTURE THE BLUE RELAY":reflecting?"REFLECTING — RELEASE BEAM & DODGE":warning?"SHIELD CHARGING — GET READY":"SHIELD OPEN — HOLD CAPTURE",500,420,14,reflecting?"#ff6588":warning?"#ffcc65":lime);rect(530,432,350,8,"#37434b");rect(530,432,350*charge,8,lime);label("RIVAL OFFER PROGRESS",530,454,11,"#ffcc65");rect(680,446,200,7,"#49352d");rect(680,446,200*rivalProgress,7,"#ffb75a");if(charge>=1&&!ended)finish("win");
  }
  for(let i=0;i<rivals.length;i++){const rr=rivals[i];if(t<7+i*3||t<rr.disabled)continue;const rx=boss?900-i*72:((W+180+i*330-t*98)%1300+1300)%1300-80,ry=boss?82+i*145:85+i*110+Math.sin(t*1.5+i)*25;if(rx<0||rx>W)continue;for(let j=shots.length-1;j>=0;j--){const p=shots[j];if(Math.abs(p.x-rx)<38&&Math.abs(p.y-ry)<28){shots.splice(j,1);rr.hp--;burst(rx,ry);if(rr.hp<=0){rr.disabled=t+9;rr.hp=3;bonus+=300;rivalProgress=Math.max(0,rivalProgress-.12);break;}}}if(t<rr.disabled)continue;if(artReady)sprite(1,rx,ry,86,59);else orb(rx,ry,22,"#ffce71",t);g.strokeStyle="#ffce71";g.lineWidth=2;g.strokeRect(rx-34,ry-22,68,44);label(["RIVAL A","RIVAL B","RIVAL C"][i],rx-30,ry-29,12,"#ffce71");if(t>=rr.next&&rx>x+70){rr.next=t+3.4+i*.35;const a=Math.atan2(y-ry,x-rx);cash.push({x:rx-30,y:ry,vx:Math.cos(a)*175.5,vy:Math.sin(a)*175.5});tone(490,.1,"triangle",.025,0,300);}}
