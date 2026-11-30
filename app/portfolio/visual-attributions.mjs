@@ -218,5 +218,41 @@ export default {
       "Creative direction"
     ],
     "contribution": "A cross-brand collaboration exploring the future of sustainable urban mobility through the Lynk & Co 04 micro mobility collab.. The project brought together brand strategy, product innovation and emerging mobility technologies, extending Lynk & Co’s brand identity beyond the automotive sector and into the wider urban lifestyle and last-mile mobility ecosystem."
+  },
+  "04784b308a418274e9dd2bca1d9164dc8c49c3729517e993b90966ef8dc0b98a": {
+    "project": "lynk",
+    "title": "Brand Manager",
+    "roles": [
+      "Creative direction",
+      "Project leadership",
+      "Agency management",
+      "Art direction",
+      "Brand management"
+    ],
+    "contribution": "As part of the founding brand team in China, I helped develop and implement Lynk & Co’s global brand identity, translating brand strategy into a cohesive visual and verbal language. My work spanned art direction, photography guidelines, tone of voice, product communications and creative execution across digital platforms, retail environments, automotive exhibitions and marketing campaigns. Collaborated with international creative agencies and production partners to ensure brand consistency while adapting communications for the Chinese market."
+  },
+  "0268689dd0a1dddc916a5b1adb5b730aeccbf095052b768ed8bba3ac02833412": {
+    "project": "lynk",
+    "title": "Brand Manager",
+    "roles": [
+      "Creative direction",
+      "Project leadership",
+      "Agency management",
+      "Art direction",
+      "Brand management"
+    ],
+    "contribution": "As part of the founding brand team in China, I helped develop and implement Lynk & Co’s global brand identity, translating brand strategy into a cohesive visual and verbal language. My work spanned art direction, photography guidelines, tone of voice, product communications and creative execution across digital platforms, retail environments, automotive exhibitions and marketing campaigns. Collaborated with international creative agencies and production partners to ensure brand consistency while adapting communications for the Chinese market."
+  },
+  "5473f2884277a5ee155510cc6c04d5e408c18dce1f4444fb13b8668598191231": {
+    "project": "lynk",
+    "title": "Brand Manager",
+    "roles": [
+      "Creative direction",
+      "Project leadership",
+      "Agency management",
+      "Art direction",
+      "Brand management"
+    ],
+    "contribution": "As part of the founding brand team in China, I helped develop and implement Lynk & Co’s global brand identity, translating brand strategy into a cohesive visual and verbal language. My work spanned art direction, photography guidelines, tone of voice, product communications and creative execution across digital platforms, retail environments, automotive exhibitions and marketing campaigns. Collaborated with international creative agencies and production partners to ensure brand consistency while adapting communications for the Chinese market."
   }
 };
