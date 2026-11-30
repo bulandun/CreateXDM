@@ -114,6 +114,22 @@ function uniqueVisuals(tiles:Tile[],preferred?:string|null):Tile[]{
  return result;
 }
 function decodeURIComponentSafe(value:string){try{return decodeURIComponent(value)}catch{return value}}
+// Direct image evidence must outrank general project associations on a narrow search.
+function directImageMatches(query:string):Tile[]{
+ const q=query.trim().toLowerCase().replace(/[\s-]+/g," ");
+ if(!q||q.length<3||q.split(" ").length>4||/\b(exclude|without|not|compare|versus|connections?)\b/.test(q))return [];
+ const normalize=(v:string)=>v.toLowerCase().replace(/[\s-]+/g," ");
+ const contains=(v:string)=>(" "+normalize(v).replace(/[^\p{L}\p{N}]+/gu," ")+" ").includes(" "+q.replace(/[^\p{L}\p{N}]+/gu," ")+" ");
+ const pool=Object.values(gallery).flat().filter(t=>t.src||t.video);
+ const found=pool.flatMap(t=>{
+  const name=decodeURIComponentSafe(t.src?.split("/").pop()||"");
+  const record=(visualIndex as Record<string,{caption:string;keywords:string[]}>)[name];
+  const c=contextualizeVisual(t,visualIndex,query);
+  const fields=[t.label,t.tags||"",record?.caption||"",...(record?.keywords||[]),c.approved?c.label:"",c.approved?c.meaning||"":"",t.fact?getFact(t.fact)?.text||"":"",t.meaning||""];
+  return fields.some(contains)?[record||c.approved?{...c,label:c.approved?c.label:t.label==="Original portfolio archive · Photograph"?c.label:t.label}:t]:[];
+ });
+ return uniqueVisuals(found);
+}
 function tilesFor(p:Project,available:string[]):Tile[]{
  const asset:Tile[]=p.asset&&available.includes(p.asset)?[{id:p.id+"-screen",project:p.id,src:p.asset,label:p.title+" screenshot",kind:"image" as const}]:[];
  const extra=projectFacts(p.id).filter(f=>f.label).map(f=>({id:f.id,project:p.id,label:f.label!,kind:"evidence" as const,fact:f.id}));
@@ -172,7 +188,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const voiceIntent=/\b(voice(?: and tone| & tone)?|tone of voice|copywriting|brand language|pr|public relations|communications|brand messaging)\b/i.test(latestIntent)&&!/\b(exclude|without|not)\b/i.test(latestIntent);
  const brandMaterialsIntent=voiceIntent||/\b(visual identity|vi|brand guidelines|brand materials|brand standards|locali[sz]ation|implementation|shooting guidelines|packaging|voice and tone|art direction|studio photography|fitch|dentsu|suppliers?|agenc(?:y|ies))\b/i.test(latestIntent)&&!/\b(exclude|without|not)\b/i.test(latestIntent);
  const supplierIntent=/\b(suppliers?|agenc(?:y|ies)|auto shows?|shanghai|fitch|green tea visions|whattodo|merchandise)\b/i.test(latestIntent);
- const bloodIntent=/\b(bloodhound|land speed|engineering|innovation|collaboration|sponsorship)\b/i.test(latestIntent)&&! /\b(exclude|without|not|only)\b/i.test(latestIntent);
+ const bloodIntent=/\b(bloodhound|kalahari|land speed|engineering|innovation|collaboration|sponsorship)\b/i.test(latestIntent)&&! /\b(exclude|without|not|only)\b/i.test(latestIntent);
  const geelyFilmIntent=/\b(geely|car designer|brand video|creative director|creative direction|automotive documentary|automotive film|film production)\b/i.test(latestIntent)&&! /\b(exclude|without|not)\b/i.test(latestIntent);
  const photoIntent=/\b(photography|photoshoots?|photo shoots?|photo production|car photography|catalogues?|catalogs?|automotive exhibitions?|production shoot)\b/i.test(latestIntent)&&! /\b(exclude|without|not|geely|documentary|field recordings)\b/i.test(latestIntent);
  const ranked=brandMaterialsIntent?Array.from(new Set(["lynk",...baseRanked])):photoIntent?Array.from(new Set(["lynk",...baseRanked])):geelyFilmIntent?Array.from(new Set(["geely",...baseRanked])):supplierIntent?Array.from(new Set(["lynk","bloodhound","colab",...baseRanked])):bloodIntent?Array.from(new Set(["bloodhound",...baseRanked,"lynk","colab"])):documentaryIntent?Array.from(new Set(["field","geely",...baseRanked])):mobilityIntent?Array.from(new Set(["micro04","lynk","colab",...baseRanked])):gamingIntent?Array.from(new Set(["eldernight","flightfee",...baseRanked])):designIntent?["lynk","micro04","colab","designxdm","research"]:baseRanked;
@@ -289,6 +305,10 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const classified=(!focus&&!pair.length&&!explorationAnchor&&thematicBoard?.id!=="visualarchive")?rankClassified(gallery.visualarchive||[],visualIndex,thematicBoard?.id||null,latestIntent,recentVisuals):[];
  // Only confident image-level matches can join the curated board; never infer project credit.
  const candidatePool=classified.length?Array.from(new Map([...rankedPoolForComposition.slice(0,1),...classified,...rankedPoolForComposition.slice(1)].map(t=>[t.id,t])).values()):rankedPoolForComposition;
+ const allowDirect=!focus&&!pair.length&&!explorationAnchor&&!thematicBoard&&!appIntent;
+ const literalMatches=allowDirect?directImageMatches(latestIntent):[];
+ const kalahariFallback=allowDirect&&!literalMatches.length&&/^\s*kalahari(?: desert)?\s*$/i.test(latestIntent)?directImageMatches("desert"):[];
+ const directMatches=literalMatches.length?literalMatches:kalahariFallback;
  const uniquePool=uniqueVisuals(candidatePool,selected);
  const poolForComposition=(!focus&&!pair.length&&!explorationAnchor)?diversifyBoard(uniquePool,recentVisuals,latestIntent):uniquePool;
  const concise:Tile[]=[];
@@ -304,7 +324,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  }
  const documentPrefix=/\bpackaging\b/i.test(latestIntent)?"lynk-packaging-":/\b(studio photography|shooting guidelines|lighting)\b/i.test(latestIntent)?"lynk-studio-":selected?.startsWith("lynk-packaging-")?"lynk-packaging-":selected?.startsWith("lynk-studio-")?"lynk-studio-":null;
  const rawBoard=focus==="micro04"?(moreEvidence?uniqueFocused:uniqueFocused.filter(t=>t.kind==="image"||t.kind==="video")):thematicBoard?.id==="visualarchive"?poolForComposition:appTiles.length?(moreEvidence?poolForComposition:concise):thematicBoard?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence&&documentPrefix&&!pair.length?Array.from(new Map([...poolForComposition.filter(t=>t.id.startsWith(documentPrefix)),...(gallery.lynk||[]).filter(t=>t.id.startsWith(documentPrefix)),...poolForComposition.filter(t=>t.fact===(documentPrefix==="lynk-studio-"?"lynk.studio":"lynk.packaging")&&!t.src)].map(t=>[t.id,t])).values()):themedTiles.length?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
- const all=uniqueVisuals(rawBoard,selected);
+ const all=uniqueVisuals(directMatches.length?(moreEvidence?directMatches:directMatches.slice(0,limit)):rawBoard,selected);
  const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
  const candidates=pairCandidates;
  const connection=pairConnection;
@@ -396,7 +416,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  {brief&&<motion.div initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.35}} className="relative flex min-h-0 flex-1 gap-4 px-5 pb-4 pt-3 sm:px-8 lg:gap-7 lg:px-12">
  <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
   <div className="shrink-0 pb-3 pt-1">
-   <div className="flex items-center justify-between gap-3"><motion.p key={pair.length===2?pairKey||pair.join(":"):brief} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} className="pe-exploration truncate text-[10px] uppercase tracking-[.18em]" title={brief}>{pair.length===2?(connection?.label||"Comparing selected work"):("Exploring: "+(focus?getProject(focus)?.title:thematicBoard?.label||brief.split("\nRefinement: ").slice(-1)[0]))}</motion.p><AnimatePresence>{(busy||pairBusy)&&<motion.span role="status" initial={reduced?false:{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="pe-live-status shrink-0">{pairBusy?"Connecting evidence":"Curating work"}</motion.span>}</AnimatePresence></div>
+   <div className="flex items-center justify-between gap-3"><motion.p key={pair.length===2?pairKey||pair.join(":"):brief} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} className="pe-exploration truncate text-[10px] uppercase tracking-[.18em]" title={brief}>{pair.length===2?(connection?.label||"Comparing selected work"):("Exploring: "+(focus?getProject(focus)?.title:kalahariFallback.length?"Related desert imagery · location not confirmed":thematicBoard?.label||brief.split("\nRefinement: ").slice(-1)[0]))}</motion.p><AnimatePresence>{(busy||pairBusy)&&<motion.span role="status" initial={reduced?false:{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="pe-live-status shrink-0">{pairBusy?"Connecting evidence":"Curating work"}</motion.span>}</AnimatePresence></div>
    
   </div>
   <AnimatePresence>{insight&&!compareMode&&!pair.length&&!focus&&<motion.div key={insight.id+":"+insight.next} initial={reduced?false:{opacity:0,y:-5}} animate={{opacity:1,y:0}} exit={{opacity:0}} className="pe-discovery"><div className="min-w-0"><p className="pe-discovery-label">A direction emerging</p><p className="pe-discovery-title">{insight.label}</p></div><button className="pe-discovery-action" title={insight.reason} onClick={()=>void connect(insight.anchor,insight.next)}>Explore {getProject(insight.next)?.title} ↗</button><button className={soft+" shrink-0"} aria-label="Dismiss suggested direction" onClick={()=>setDismissedInsight(insight.id+":"+insight.next)}>×</button></motion.div>}</AnimatePresence>
