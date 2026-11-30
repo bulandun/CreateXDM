@@ -1,4 +1,6 @@
 "use client";
+import dynamic from "next/dynamic";
+const ResumeGame = dynamic(()=>import("./resume-game"),{ssr:false});
 import visualIndex from "./visual-index.json";
 import {rankClassified,contextualizeVisual} from "./visual-retrieval.mjs";
 import {themeFor,curateTheme} from "./theme-engine.mjs";
@@ -152,6 +154,9 @@ function TileContent({tile,p}:{tile:Tile;p:Project}){
 }
 const defaultIds=["designxdm","unblank","eldernight","flightfee","micro04","showreel","lynk","colab","field","geely","reports","research"];
 export default function PortfolioWorkspace({availableImages}:{availableImages:string[]}){
+ const [resumeGame,setResumeGame]=useState(false);
+ const resumeLauncher=useRef<HTMLButtonElement>(null);
+ const closeResumeGame=useCallback(()=>{setResumeGame(false);requestAnimationFrame(()=>resumeLauncher.current?.focus());},[]);
  const [draft,setDraft]=useState(""),[brief,setBrief]=useState(""),[narrative,setNarrative]=useState<Narrative|null>(null);
  const [selected,setSelected]=useState<string|null>(null),[tab,setTab]=useState<"selection"|"board">("board"),[panel,setPanel]=useState(false);
  const [busy,setBusy]=useState(false),[zoom,setZoom]=useState(100),[expanded,setExpanded]=useState(false);
@@ -440,6 +445,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const exhibitionTitle=pair.length===2?(connection?.label||"Connected work"):focus?getProject(focus)?.title||latestIntent:kalahariFallback.length?"Related desert imagery":thematicBoard?.label||(latestIntent.length<=70?latestIntent:"Selected work");
  const exhibitionKind=pair.length===2?"Creative connection":profile.style==="cinematic"?"Visual storytelling":profile.style==="editorial"?"Design systems":profile.style==="lab"?"Creative technology":profile.style==="pixel"?"Interactive experiments":profile.style==="workshop"?"Learning through making":profile.style==="research"?"Research & discovery":"Adaptive exhibition";
  return <div className={"pe-root "+(brief?"pe-curated pe-"+profile.style+" ":"")+"flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#ffffff] text-[#171b16]"} style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
+ {resumeGame&&<ResumeGame onClose={closeResumeGame}/>}
  <div className="flex min-h-0 flex-1 flex-col">
  <motion.header layout={!reduced} transition={{layout:{type:"spring",stiffness:210,damping:30}}} className={brief?"shrink-0 px-5 pt-4 pb-2 sm:px-8 lg:px-12":"flex flex-1 flex-col items-center justify-center px-6 py-8"}>
   <div className={brief?"flex w-full items-center justify-between gap-3":"w-full max-w-[680px]"}>
@@ -453,6 +459,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
     <motion.button whileHover={reduced?undefined:{scale:1.035}} whileTap={reduced?undefined:{scale:.92}} type="submit" disabled={!draft.trim()} aria-label="Explore your intention" className="pe-submit flex shrink-0 items-center justify-center rounded-full text-xl text-[#171b16] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]">→</motion.button>
    </div>
    {!draft.trim()&&!busy&&!pair.length&&<motion.div layout={!reduced} className={"flex flex-wrap items-center gap-2 "+(brief?"mt-2":"mt-5 justify-center")}><span className="text-[10px] text-[#697064]">{brief?"Explore next":"Try exploring"}</span>{contextualHints.map(h=><button type="button" key={h.id} onClick={()=>{setDraft(h.query);input.current?.focus();}} title={h.query} className="rounded-full border border-[#a3d744] bg-white px-3 py-1.5 text-xs text-[#416000] transition-colors hover:bg-[#edffc9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]">{h.label} <span aria-hidden="true">↗</span></button>)}</motion.div>}
+   {!brief&&<div className="mt-7 flex justify-center"><motion.button ref={resumeLauncher} type="button" whileHover={reduced?undefined:{scale:1.04}} whileTap={reduced?undefined:{scale:.96}} onClick={()=>setResumeGame(true)} className="inline-flex items-center gap-2 border border-[#79a900] bg-[#c7fa42] px-4 py-2 text-[11px] font-bold tracking-[.12em] text-[#171b16] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]"><span aria-hidden="true">▸</span> PLAY MY RESUME</motion.button></div>}
    <p className={(brief?"mt-2":"mt-10 sm:mt-12")+" text-center text-[10px] leading-tight text-[#697064]"}>Your submitted request may be sent to Gemini. Please omit confidential details.</p>
   </motion.form>
  </motion.header>
