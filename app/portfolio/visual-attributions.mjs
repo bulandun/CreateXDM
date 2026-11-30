@@ -140,5 +140,83 @@ export default {
       "Creative production"
     ],
     "contribution": "On-location photography for the first production shoot of the Lynk & Co 01 in Europe."
+  },
+  "d28fcda140a8b5d8184c7bb24dc28917ec35345b551090f532c4b74a10e5c97f": {
+    "project": "lynk",
+    "title": "Brand Collaboration",
+    "roles": [
+      "Agency management",
+      "Collaborative work",
+      "Creative production",
+      "Brand management",
+      "Technology development",
+      "Creative direction"
+    ],
+    "contribution": "A cross-brand collaboration exploring the future of sustainable urban mobility through the Lynk & Co 04 micro mobility collab.. The project brought together brand strategy, product innovation and emerging mobility technologies, extending Lynk & Co’s brand identity beyond the automotive sector and into the wider urban lifestyle and last-mile mobility ecosystem."
+  },
+  "2e6efe1cb64524eb9e734dffa0a2f343872a648455eee2344fe6b9417b1ee1b9": {
+    "project": "lynk",
+    "title": "Brand Collaboration",
+    "roles": [
+      "Agency management",
+      "Collaborative work",
+      "Creative production",
+      "Brand management",
+      "Technology development",
+      "Creative direction"
+    ],
+    "contribution": "A cross-brand collaboration exploring the future of sustainable urban mobility through the Lynk & Co 04 micro mobility collab.. The project brought together brand strategy, product innovation and emerging mobility technologies, extending Lynk & Co’s brand identity beyond the automotive sector and into the wider urban lifestyle and last-mile mobility ecosystem."
+  },
+  "9311d5d23165ce974bb322506cf70bf10a452365d9624a2ac3464dffbcf49230": {
+    "project": "lynk",
+    "title": "Brand Collaboration",
+    "roles": [
+      "Agency management",
+      "Collaborative work",
+      "Creative production",
+      "Brand management",
+      "Technology development",
+      "Creative direction"
+    ],
+    "contribution": "A cross-brand collaboration exploring the future of sustainable urban mobility through the Lynk & Co 04 micro mobility collab.. The project brought together brand strategy, product innovation and emerging mobility technologies, extending Lynk & Co’s brand identity beyond the automotive sector and into the wider urban lifestyle and last-mile mobility ecosystem."
+  },
+  "5b6a9b1372f27d39a9328da831001f0b201f4a2de7bd4b55c5dab32ef14d6d67": {
+    "project": "lynk",
+    "title": "Brand Collaboration",
+    "roles": [
+      "Agency management",
+      "Collaborative work",
+      "Creative production",
+      "Brand management",
+      "Technology development",
+      "Creative direction"
+    ],
+    "contribution": "A cross-brand collaboration exploring the future of sustainable urban mobility through the Lynk & Co 04 micro mobility collab.. The project brought together brand strategy, product innovation and emerging mobility technologies, extending Lynk & Co’s brand identity beyond the automotive sector and into the wider urban lifestyle and last-mile mobility ecosystem."
+  },
+  "42535acb46a686499d7e917a00af63001eeb67df4ba2ddf124dcf664bc855e45": {
+    "project": "lynk",
+    "title": "Brand Collaboration",
+    "roles": [
+      "Agency management",
+      "Collaborative work",
+      "Creative production",
+      "Brand management",
+      "Technology development",
+      "Creative direction"
+    ],
+    "contribution": "A cross-brand collaboration exploring the future of sustainable urban mobility through the Lynk & Co 04 micro mobility collab.. The project brought together brand strategy, product innovation and emerging mobility technologies, extending Lynk & Co’s brand identity beyond the automotive sector and into the wider urban lifestyle and last-mile mobility ecosystem."
+  },
+  "298b70e60a7c07e520e784cff871332b499baa3537d3ebf42e766ded26c4abb5": {
+    "project": "lynk",
+    "title": "Brand Collaboration",
+    "roles": [
+      "Agency management",
+      "Collaborative work",
+      "Creative production",
+      "Brand management",
+      "Technology development",
+      "Creative direction"
+    ],
+    "contribution": "A cross-brand collaboration exploring the future of sustainable urban mobility through the Lynk & Co 04 micro mobility collab.. The project brought together brand strategy, product innovation and emerging mobility technologies, extending Lynk & Co’s brand identity beyond the automotive sector and into the wider urban lifestyle and last-mile mobility ecosystem."
   }
 };
