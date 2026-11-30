@@ -165,6 +165,9 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const [lines,setLines]=useState<{id:string;x1:number;y1:number;x2:number;y2:number}[]>([]);
  const [fit,setFit]=useState({width:0,height:0});
  const [moreEvidence,setMoreEvidence]=useState(false);
+ const [viewerId,setViewerId]=useState<string|null>(null);
+ const viewerDialog=useRef<HTMLDialogElement>(null);
+ const viewerTrigger=useRef<HTMLElement|null>(null);
  const discoveryCursor=useRef(0);
  const board=useRef<HTMLDivElement>(null);
  const [canvasNode,setCanvasNode]=useState<HTMLDivElement|null>(null);
@@ -327,6 +330,14 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const documentPrefix=/\bpackaging\b/i.test(latestIntent)?"lynk-packaging-":/\b(studio photography|shooting guidelines|lighting)\b/i.test(latestIntent)?"lynk-studio-":selected?.startsWith("lynk-packaging-")?"lynk-packaging-":selected?.startsWith("lynk-studio-")?"lynk-studio-":null;
  const rawBoard=focus==="designxdm"?(moreEvidence?uniqueFocused:[...uniqueFocused.filter(t=>t.kind==="image"||t.kind==="video"),...uniqueFocused.filter(t=>t.fact==="designxdm.gpt"||t.fact==="designxdm.adoption").filter(t=>t.kind==="evidence")]):focus==="micro04"?(moreEvidence?uniqueFocused:uniqueFocused.filter(t=>t.kind==="image"||t.kind==="video")):thematicBoard?.id==="visualarchive"?poolForComposition:appTiles.length?(moreEvidence?poolForComposition:concise):thematicBoard?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence&&documentPrefix&&!pair.length?Array.from(new Map([...poolForComposition.filter(t=>t.id.startsWith(documentPrefix)),...(gallery.lynk||[]).filter(t=>t.id.startsWith(documentPrefix)),...poolForComposition.filter(t=>t.fact===(documentPrefix==="lynk-studio-"?"lynk.studio":"lynk.packaging")&&!t.src)].map(t=>[t.id,t])).values()):themedTiles.length?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
  const all=uniqueVisuals(directMatches.length?(moreEvidence?directMatches:directMatches.slice(0,limit)):rawBoard,selected);
+ const mediaWorks=all.filter(t=>!!(t.src||t.video));
+ const viewerIndex=mediaWorks.findIndex(t=>t.id===viewerId);
+ const viewerWork=viewerIndex>=0?mediaWorks[viewerIndex]:undefined;
+ const viewerOpen=!!viewerWork;
+ useEffect(()=>{const dialog=viewerDialog.current;if(!dialog)return;if(viewerOpen&&!dialog.open)dialog.showModal();else if(!viewerOpen&&dialog.open)dialog.close();},[viewerOpen]);
+ function openViewer(){const item=mediaWorks.find(t=>t.id===selected)||mediaWorks[0];if(item){viewerTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;setViewerId(item.id);}}
+ function closeViewer(){setViewerId(null);viewerTrigger.current?.focus();}
+ function stepViewer(step:number){if(mediaWorks.length>1)setViewerId(mediaWorks[(viewerIndex+step+mediaWorks.length)%mediaWorks.length].id);}
  const heroProof=all.find(t=>t.kind==="evidence"&&t.fact===leadFact)?.id||all.find(t=>t.kind==="evidence"&&/^\d/.test(t.label))?.id;
  const candidates=pairCandidates;
  const connection=pairConnection;
@@ -381,7 +392,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function showRelated(id:string){setRevealed(v=>v.includes(id)?v:[...v,id]);}
 
  function stop(){seq.current++;request.current?.abort();setBusy(false);}
- function reset(){setRecentVisuals([]);setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);setMoreEvidence(false);stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(false);setExpanded(false);setPrior([]);setAbout(false);setDossier(false);}
+ function reset(){setViewerId(null);setRecentVisuals([]);setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);setMoreEvidence(false);stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(false);setExpanded(false);setPrior([]);setAbout(false);setDossier(false);}
  function choose(id:string){setSelected(id);setTab("selection");setPanel(true);setAbout(false);setDossier(false);setExpanded(false);}
  function focusProject(id:string){const p=getProject(id);if(!p)return;const first=tilesFor(p,availableImages)[0];if(!first)return;enterFocus(id);choose(first.id);}
  function undo(){setRecentVisuals([]);setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft("");setSelected(null);setTab("board");setPanel(false);}
@@ -393,19 +404,27 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  }
  function submit(e:FormEvent){e.preventDefault();void compose(draft,!!brief);}
  function toggleSave(id:string){setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);}
- const columns=fit.width<480?2:fit.width<850?3:4;
+ const columns=fit.width<480?2:fit.width<850?3:fit.width<1150?4:6;
  const canvasScale=zoom/100;
  // Presentation only: preserve every selected search result and its order.
  const spanFor=(t:Tile,i:number)=>{
-  if(columns<=2)return 1;
   const media=t.kind==="image"||t.kind==="video";
+  if(columns<=2)return 1;
+  if(columns===6){
+   if(moreEvidence)return i===0&&media?3:2;
+   if(pair.length===2)return i<2?3:2;
+   if(profile.style==="cinematic")return i===0&&media?4:2;
+   if(profile.style==="editorial"||profile.style==="lab")return i<2?3:2;
+   if(profile.style==="pixel")return i===0&&media?4:2;
+   if(profile.style==="research")return i===0&&media?3:!media&&t.label.length>25?3:2;
+   return i===0&&media?3:i===1?3:2;
+  }
   if(pair.length===2)return media&&i<2&&columns===4?2:1;
   if(moreEvidence)return i===0&&media?2:1;
   if(profile.style==="cinematic"&&media&&i===0)return columns===4&&!panel?3:2;
   if(profile.style==="editorial")return (i===0||i===3)&&media?2:1;
   if(profile.style==="lab")return media&&(i===0||i===1||i===3)&&columns===4?2:1;
-  if(profile.style==="pixel")return media&&(i===0||i===3)?2:1;
-  if(profile.style==="workshop")return media&&(i===0||i===3)?2:1;
+  if(profile.style==="pixel"||profile.style==="workshop")return media&&(i===0||i===3)?2:1;
   if(profile.style==="research")return i===0&&media?2:!media&&t.label.length>25?2:1;
   return i===0&&media?2:1;
  };
@@ -413,11 +432,13 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  all.forEach((t,i)=>{const span=spanFor(t,i);if(occupied+span>columns){row++;occupied=0;}rowFor[i]=row;occupied+=span;});
  const rows=row+1;
  const isCompact=zoom===100&&!moreEvidence;
- const weights=Array.from({length:rows},(_,r)=>pair.length===2?1:profile.style==="cinematic"&&r===0?1.45:profile.style==="editorial"&&r===0?1.15:profile.style==="lab"&&r===0?1.2:1);
+ const weights=Array.from({length:rows},(_,r)=>pair.length===2?1:profile.style==="cinematic"&&r===0?1.7:profile.style==="editorial"&&r===0?1.25:profile.style==="lab"&&r===0?1.35:1);
  const weightSum=weights.reduce((a,b)=>a+b,0);
  const gap=profile.style==="pixel"?8:profile.style==="research"?20:16;
  const baseHeight=fit.height>100&&isCompact?Math.max(125,Math.min(310,Math.floor((fit.height-24-(rows-1)*gap)/weightSum))):180;
  const heightFor=(i:number)=>Math.round(baseHeight*(isCompact?weights[rowFor[i]]||1:1));
+ const exhibitionTitle=pair.length===2?(connection?.label||"Connected work"):focus?getProject(focus)?.title||latestIntent:kalahariFallback.length?"Related desert imagery":thematicBoard?.label||(latestIntent.length<=70?latestIntent:"Selected work");
+ const exhibitionKind=pair.length===2?"Creative connection":profile.style==="cinematic"?"Visual storytelling":profile.style==="editorial"?"Design systems":profile.style==="lab"?"Creative technology":profile.style==="pixel"?"Interactive experiments":profile.style==="workshop"?"Learning through making":profile.style==="research"?"Research & discovery":"Adaptive exhibition";
  return <div className={"pe-root "+(brief?"pe-curated pe-"+profile.style+" ":"")+"flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#ffffff] text-[#171b16]"} style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
  <div className="flex min-h-0 flex-1 flex-col">
  <motion.header layout={!reduced} transition={{layout:{type:"spring",stiffness:210,damping:30}}} className={brief?"shrink-0 px-5 pt-4 pb-2 sm:px-8 lg:px-12":"flex flex-1 flex-col items-center justify-center px-6 py-8"}>
@@ -437,15 +458,21 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  </motion.header>
  {brief&&<motion.div initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.35}} className="relative flex min-h-0 flex-1 gap-4 px-5 pb-4 pt-3 sm:px-8 lg:gap-7 lg:px-12">
  <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
-  <div className="shrink-0 pb-3 pt-1">
-   <div className="flex items-center justify-between gap-3"><motion.p key={pair.length===2?pairKey||pair.join(":"):brief} initial={reduced?false:{opacity:0,y:4}} animate={{opacity:1,y:0}} className="pe-exploration truncate text-[10px] uppercase tracking-[.18em]" title={brief}>{pair.length===2?(connection?.label||"Comparing selected work"):("Exploring: "+(focus?getProject(focus)?.title:kalahariFallback.length?"Related desert imagery · location not confirmed":thematicBoard?.label||brief.split("\nRefinement: ").slice(-1)[0]))}</motion.p><AnimatePresence>{(busy||pairBusy)&&<motion.span role="status" initial={reduced?false:{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="pe-live-status shrink-0">{pairBusy?"Connecting evidence":"Curating work"}</motion.span>}</AnimatePresence></div>
-   
+  <div className="pe-exhibition-heading shrink-0">
+   <div className="min-w-0">
+    <p className="pe-exhibition-kicker"><span aria-hidden="true"/> {exhibitionKind}{kalahariFallback.length?" · Location not confirmed":""}</p>
+    <motion.h2 key={exhibitionTitle} initial={reduced?false:{opacity:0,y:12}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.45,ease:[.22,1,.36,1]}} className="pe-exhibition-title" title={exhibitionTitle}>{exhibitionTitle}<span aria-hidden="true">.</span></motion.h2>
+   </div>
+   <div className="pe-exhibition-meta">
+    <AnimatePresence>{(busy||pairBusy)&&<motion.span role="status" initial={reduced?false:{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} className="pe-live-status">{pairBusy?"Connecting evidence":"Curating work"}</motion.span>}</AnimatePresence>
+    {mediaWorks.length>0&&<button type="button" className="pe-view-artwork" onClick={openViewer} aria-label="View artwork full screen">View artwork <span aria-hidden="true">⤢</span></button>}
+   </div>
   </div>
   <AnimatePresence>{insight&&!compareMode&&!pair.length&&!focus&&<motion.div key={insight.id+":"+insight.next} initial={reduced?false:{opacity:0,y:-5}} animate={{opacity:1,y:0}} exit={{opacity:0}} className="pe-discovery"><div className="min-w-0"><p className="pe-discovery-label">A direction emerging</p><p className="pe-discovery-title">{insight.label}</p></div><button className="pe-discovery-action" title={insight.reason} onClick={()=>void connect(insight.anchor,insight.next)}>Explore {getProject(insight.next)?.title} ↗</button><button className={soft+" shrink-0"} aria-label="Dismiss suggested direction" onClick={()=>setDismissedInsight(insight.id+":"+insight.next)}>×</button></motion.div>}</AnimatePresence>
   <div ref={attachCanvas} className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-sm" aria-label="Adaptive visual portfolio canvas">
    <motion.div ref={board} layout={!reduced} transition={{layout:{type:"spring",stiffness:210,damping:30}}} className="pe-grid relative mx-auto grid min-h-full content-start items-stretch gap-3 pb-3 pt-1 sm:gap-3.5" style={{gridTemplateColumns:"repeat("+columns+", minmax(0,1fr))",width:canvasScale*100+"%",minWidth:columns*78+"px"}}>
     <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden="true">{lines.map(l=><motion.path key={l.id} d={"M "+l.x1+" "+l.y1+" C "+l.x1+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+l.y2} fill="none" stroke="#79a900" strokeWidth="1.2" initial={reduced?false:{opacity:0}} animate={{opacity:.48}} transition={{duration:reduced?0:.5}}/>)}</svg>
-    <AnimatePresence mode="popLayout" initial={true}>{all.map((t,i)=>{const p=getProject(t.project)!;const active=selected===t.id||pair.includes(t.project);const connected=links.some(r=>r.id===t.project);const span=spanFor(t,i);const isMedia=t.kind==="image"||t.kind==="video";return <motion.button ref={el=>{tileRefs.current[t.id]=el;}} layout={!reduced} key={t.id} initial={reduced?false:{opacity:0,scale:profile.style==="pixel"?1:.96,y:profile.style==="pixel"?0:24}} animate={{y:0,opacity:pair.length===2&&!pair.includes(t.project)&&t.project!==connection?.bridge?0.78:1,scale:1}} exit={reduced?{opacity:0}:{opacity:0,scale:.96,y:-8}} whileTap={reduced?undefined:{scale:.985}} transition={{layout:{type:"spring",stiffness:220,damping:29},opacity:{duration:reduced?0:.3,delay:reduced?0:Math.min(i*.085,.42)},y:{duration:reduced?0:.55,delay:reduced?0:Math.min(i*.085,.42)},scale:{duration:reduced?0:.3}}} onClick={e=>selectTile(t,e.shiftKey)} onDoubleClick={()=>enterFocus(t.project)} aria-label={p.title+": "+t.label} aria-pressed={active} className={"pe-tile "+(i===0?"pe-lead ":"")+(t.id===explorationAnchor?"pe-anchor ":"")+"group relative min-w-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#416000] "+(active?"pe-active ":"")+(t.id===heroProof?"pe-hero-proof ":"")+(isMedia?"pe-media":"")} style={{gridColumn:"span "+span}}><div className={"relative rounded-md "+(isMedia?"overflow-hidden bg-[#f2f4ef]":"")} style={{minHeight:heightFor(i),height:isMedia?heightFor(i):"100%"}}><TileContent key={t.id} tile={t} p={p}/>{isMedia&&!reduced&&<motion.span aria-hidden="true" className="pe-image-reveal" initial={profile.style==="pixel"?{scaleY:1}:{scaleX:1}} animate={profile.style==="pixel"?{scaleY:0}:{scaleX:0}} transition={{duration:profile.style==="pixel"?.24:profile.style==="cinematic"?.85:.55,delay:Math.min(i*.085,.42),ease:profile.style==="pixel"?"linear":[.22,1,.36,1]}}/>}{connected&&!active&&tab==="selection"&&pair.length!==2&&<span className="absolute right-2 top-2 rounded-full bg-[#ffffff]/90 px-1.5 text-[11px] text-[#79a900]" aria-label="Connected project">✦</span>}{pair.includes(t.project)&&<span className="pe-pair-label absolute left-2 top-2 px-2 py-1 text-[10px]">{getProject(t.project)?.title}</span>}{(t.video||t.watch?.includes("youtube.com"))&&<span className="absolute inset-0 flex items-center justify-center text-2xl text-white">▶</span>}{isMedia&&<span className="absolute bottom-0 left-0 right-0 bg-[#171b16]/60 px-3 py-2 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">{p.title} · {t.label}</span>}</div></motion.button>;})}</AnimatePresence>
+    <AnimatePresence mode="popLayout" initial={true}>{all.map((t,i)=>{const p=getProject(t.project)!;const active=selected===t.id||pair.includes(t.project);const connected=links.some(r=>r.id===t.project);const span=spanFor(t,i);const isMedia=t.kind==="image"||t.kind==="video";return <motion.button ref={el=>{tileRefs.current[t.id]=el;}} layout={!reduced} key={t.id} initial={reduced?false:{opacity:0,scale:profile.style==="pixel"?1:.96,y:profile.style==="pixel"?0:24}} animate={{y:0,opacity:pair.length===2&&!pair.includes(t.project)&&t.project!==connection?.bridge?0.78:1,scale:1}} exit={reduced?{opacity:0}:{opacity:0,scale:.96,y:-8}} whileTap={reduced?undefined:{scale:.985}} transition={{layout:{type:"spring",stiffness:220,damping:29},opacity:{duration:reduced?0:.3,delay:reduced?0:Math.min(i*.085,.42)},y:{duration:reduced?0:.55,delay:reduced?0:Math.min(i*.085,.42)},scale:{duration:reduced?0:.3}}} onClick={e=>selectTile(t,e.shiftKey)} onDoubleClick={()=>enterFocus(t.project)} aria-label={p.title+": "+t.label} aria-pressed={active} className={"pe-tile "+(i===0?"pe-lead ":"")+(t.id===explorationAnchor?"pe-anchor ":"")+"group relative min-w-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#416000] "+(active?"pe-active ":"")+(t.id===heroProof?"pe-hero-proof ":"")+(isMedia?"pe-media":"")} style={{gridColumn:"span "+span}}><div className={"relative rounded-md "+(isMedia?"overflow-hidden bg-[#f2f4ef]":"")} style={{minHeight:heightFor(i),height:isMedia?heightFor(i):"100%"}}>{isMedia?<div className="pe-artwork-stage"><TileContent key={t.id} tile={t} p={p}/></div>:<TileContent key={t.id} tile={t} p={p}/>}{isMedia&&!reduced&&<motion.span aria-hidden="true" className="pe-image-reveal" initial={profile.style==="pixel"?{scaleY:1}:{scaleX:1}} animate={profile.style==="pixel"?{scaleY:0}:{scaleX:0}} transition={{duration:profile.style==="pixel"?.24:profile.style==="cinematic"?.85:.55,delay:Math.min(i*.085,.42),ease:profile.style==="pixel"?"linear":[.22,1,.36,1]}}/>}{connected&&!active&&tab==="selection"&&pair.length!==2&&<span className="absolute right-2 top-2 rounded-full bg-[#ffffff]/90 px-1.5 text-[11px] text-[#79a900]" aria-label="Connected project">✦</span>}{pair.includes(t.project)&&<span className="pe-pair-label absolute left-2 top-2 px-2 py-1 text-[10px]">{getProject(t.project)?.title}</span>}{(t.video||t.watch?.includes("youtube.com"))&&<span className="absolute inset-0 flex items-center justify-center text-2xl text-white">▶</span>}{isMedia&&<span className="pe-artwork-caption"><span className="pe-artwork-number">{String(i+1).padStart(2,"0")}</span><span className="pe-artwork-name">{t.label}</span><span aria-hidden="true" className="pe-artwork-arrow">↗</span></span>}</div></motion.button>;})}</AnimatePresence>
    </motion.div>
 
   </div>
@@ -485,5 +512,17 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  </motion.aside>}</AnimatePresence>
  </motion.div>}
  </div>
+ <dialog ref={viewerDialog} className="pe-artwork-dialog" aria-label="Portfolio artwork viewer" onClose={closeViewer} onCancel={e=>{e.preventDefault();closeViewer();}} onKeyDown={e=>{if(e.target instanceof HTMLVideoElement)return;if(e.key==="ArrowLeft"){e.preventDefault();stepViewer(-1);}if(e.key==="ArrowRight"){e.preventDefault();stepViewer(1);}}}>
+  {viewerWork&&<div className="pe-artwork-viewer">
+   <header className="pe-viewer-header"><span>{getProject(viewerWork.project)?.title} <span className="pe-viewer-index">{String(viewerIndex+1).padStart(2,"0")} / {String(mediaWorks.length).padStart(2,"0")}</span></span><button type="button" onClick={closeViewer} aria-label="Close artwork viewer" className="pe-viewer-close" autoFocus>Close ×</button></header>
+   <div className="pe-viewer-stage">
+    <motion.div key={viewerWork.id} className="pe-viewer-media" initial={reduced?false:{opacity:0}} animate={{opacity:1}} transition={{duration:reduced?0:.3}}>
+     {viewerWork.video?<video src={viewerWork.video} controls playsInline className="h-full w-full object-contain"/>:viewerWork.src?<Image src={viewerWork.src} alt={viewerWork.label} fill sizes="95vw" unoptimized={viewerWork.src.startsWith("https://")} className="object-contain"/>:null}
+    </motion.div>
+    {mediaWorks.length>1&&<><button type="button" aria-label="Previous artwork" onClick={()=>stepViewer(-1)} className="pe-viewer-nav pe-viewer-prev">←</button><button type="button" aria-label="Next artwork" onClick={()=>stepViewer(1)} className="pe-viewer-nav pe-viewer-next">→</button></>}
+   </div>
+   <footer className="pe-viewer-footer"><p>{viewerWork.label}</p><a href={viewerWork.watch||viewerWork.src||viewerWork.video} target="_blank" rel="noopener noreferrer">Open original ↗</a></footer>
+  </div>}
+ </dialog>
  </div>;
 }
