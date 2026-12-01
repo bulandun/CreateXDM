@@ -32,6 +32,13 @@ const inquiry:Record<string,string>={
  showreel:"Show me your generative AI production workflow.",
  research:"How are you exploring the future of AI interfaces?"
 };
+const openingInvitations=[
+ "What would you like to explore?",
+ "How do I use AI creatively?",
+ "Ask me about a creative challenge.",
+ "What skills are you looking for?",
+ "Ask me about my global brand work."
+];
 const recruiterPrompts=[
  {id:"leadership",label:"Creative leadership",query:"Senior creative leadership",next:["brand","agency","ai"]},
  {id:"ai",label:"AI-powered creative workflows",query:"Generative AI creative workflows",next:["designxdm","digital","innovation"]},
@@ -181,6 +188,14 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const tileRefs=useRef<Record<string,HTMLButtonElement|null>>({});
  const pairRequest=useRef<AbortController|null>(null),pairSeq=useRef(0);
  const reduced=useReducedMotion(),seq=useRef(0),request=useRef<AbortController|null>(null),input=useRef<HTMLTextAreaElement>(null);
+ const [openingMode,setOpeningMode]=useState<"explore"|"role">("explore");
+ const [invitation,setInvitation]=useState(0),[promptFocused,setPromptFocused]=useState(false);
+ useEffect(()=>{
+  if(brief||draft||promptFocused||openingMode==="role"||resumeGame||reduced)return;
+  const timer=window.setInterval(()=>setInvitation(i=>(i+1)%openingInvitations.length),4200);
+  return()=>window.clearInterval(timer);
+ },[brief,draft,promptFocused,openingMode,resumeGame,reduced]);
+ const openingPlaceholder=openingMode==="role"?"Paste a job description or key requirements…":openingInvitations[reduced?0:invitation];
  const [recentVisuals,setRecentVisuals]=useState<string[]>([]);
  const [prior,setPrior]=useState<{brief:string;narrative:Narrative|null}[]>([]);
  
@@ -378,6 +393,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   const current=options.findIndex(ids=>pair.length===2&&ids.every(id=>pair.includes(id)));
   const index=current>=0?(current+1)%options.length:discoveryCursor.current%options.length;
   discoveryCursor.current=(index+1)%options.length;
+  if(!brief){setPrior(h=>[...h,{brief,narrative}]);setBrief("Discover an unexpected creative connection");setNarrative(null);setDraft("");setOpeningMode("explore");}
   setSelected(null);setMoreEvidence(false);setZoom(100);void connect(options[index][0],options[index][1]);
  }
  function stopPair(){pairSeq.current++;pairRequest.current?.abort();setPairBusy(false);}
@@ -398,7 +414,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function showRelated(id:string){setRevealed(v=>v.includes(id)?v:[...v,id]);}
 
  function stop(){seq.current++;request.current?.abort();setBusy(false);}
- function reset(){setViewerId(null);setRecentVisuals([]);setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);setMoreEvidence(false);stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(false);setExpanded(false);setPrior([]);setAbout(false);setDossier(false);}
+ function reset(){setOpeningMode("explore");setInvitation(0);setPromptFocused(false);setViewerId(null);setRecentVisuals([]);setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);setMoreEvidence(false);stop();clearPair();setSaved([]);setFocus(null);setRevealed([]);setTrail([]);setZoom(100);setBrief("");setDraft("");setNarrative(null);setSelected(null);setTab("board");setPanel(false);setExpanded(false);setPrior([]);setAbout(false);setDossier(false);}
  function choose(id:string){setSelected(id);setTab("selection");setPanel(true);setAbout(false);setDossier(false);setExpanded(false);}
  function focusProject(id:string){const p=getProject(id);if(!p)return;const first=tilesFor(p,availableImages)[0];if(!first)return;enterFocus(id);choose(first.id);}
  function undo(){setRecentVisuals([]);setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft("");setSelected(null);setTab("board");setPanel(false);}
@@ -408,7 +424,15 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   const timeout=setTimeout(()=>controller.abort(),9500);
   try{const r=await fetch("/portfolio/api/narrative",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,context,visited:trail,selected:tile?.fact||""}),signal:controller.signal});if(r.ok){const data=await r.json();if(ticket!==seq.current)return;if(data.source==="gemini"){const valid=validateNarrative(data,combined);if(valid)setNarrative(valid);}}}catch{}finally{clearTimeout(timeout);if(ticket===seq.current)setBusy(false);}
  }
- function submit(e:FormEvent){e.preventDefault();void compose(draft,!!brief);}
+ function submitDraft(){
+  if(!draft.trim())return;
+  const role=!brief&&openingMode==="role";
+  void compose(role?"Match these role requirements to documented creative portfolio evidence:\n"+draft.trim():draft,!!brief);
+  setOpeningMode("explore");
+ }
+ function submit(e:FormEvent){e.preventDefault();submitDraft();}
+ function startRole(){setOpeningMode("role");requestAnimationFrame(()=>input.current?.focus());}
+ function leaveRole(){setOpeningMode("explore");setInvitation(0);requestAnimationFrame(()=>input.current?.focus());}
  function toggleSave(id:string){setSaved(s=>s.includes(id)?s.filter(x=>x!==id):[...s,id]);}
  const columns=fit.width<480?2:fit.width<850?3:fit.width<1150?4:6;
  const canvasScale=zoom/100;
@@ -448,20 +472,30 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  return <div className={"pe-root "+(brief?"pe-curated pe-"+profile.style+" ":"")+"flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#ffffff] text-[#171b16]"} style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
  {resumeGame&&<ResumeGame onClose={closeResumeGame}/>}
  <div className="flex min-h-0 flex-1 flex-col">
- <motion.header layout={!reduced} transition={{layout:{type:"spring",stiffness:210,damping:30}}} className={brief?"shrink-0 px-5 pt-4 pb-2 sm:px-8 lg:px-12":"flex flex-1 flex-col items-center justify-center px-6 py-8"}>
-  <div className={brief?"flex w-full items-center justify-between gap-3":"w-full max-w-[680px]"}>
+ <motion.header layout={!reduced} transition={{layout:{type:"spring",stiffness:210,damping:30}}} className={brief?"shrink-0 px-5 pt-4 pb-2 sm:px-8 lg:px-12":"flex flex-1 min-h-0 flex-col items-center overflow-y-auto px-6 py-6"}>
+  <div className={brief?"flex w-full items-center justify-between gap-3":"mt-auto w-full max-w-[680px] shrink-0"}>
    <motion.h1 layout={!reduced} className={brief?"text-[11px] uppercase font-medium tracking-[.19em]":"pe-display text-center text-[clamp(2rem,5.6vw,4.2rem)] font-normal leading-tight tracking-[-.04em]"}>{brief?"Brendan Donnelly / Adaptive portfolio":"Welcome to my portfolio"}<span style={{color:accent}}>.</span></motion.h1>
    {brief&&<div className="flex items-center gap-4">{prior.length>1&&<button onClick={undo} className={soft}>↶ Undo</button>}<button onClick={surprise} className="pe-surprise" title="Discover an unexpected connection between documented projects">Surprise me <span aria-hidden="true">↗</span></button><button onClick={()=>{setAbout(v=>!v);setPanel(true);setDossier(false);}} className={soft}>About</button><button className={soft} onClick={reset}>Reset</button></div>}
   </div>
-  <motion.form layout={!reduced} onSubmit={submit} className={brief?"mt-4 mx-auto w-full max-w-[1450px]":"mt-8 w-full max-w-[590px]"}>
-   <label htmlFor="portfolio-intention" className="sr-only">{brief?"Explore further":"What would you like to explore?"}</label>
+  <motion.form layout={!reduced} onSubmit={submit} className={brief?"mt-4 mx-auto w-full max-w-[1450px]":"mt-8 mb-auto w-full max-w-[590px] shrink-0"}>
+   <label htmlFor="portfolio-intention" className="sr-only">{brief?"Explore further":openingMode==="role"?"Job description or role requirements":"What would you like to explore?"}</label>
+   {!brief&&openingMode==="role"&&<div className="mb-3 flex items-center justify-between gap-3"><span className="text-[11px] font-medium uppercase tracking-[.13em] text-[#416000]">Explore by role</span><button type="button" onClick={leaveRole} className={soft}>← Back to exploring</button></div>}
    <div className={"pe-prompt flex items-center gap-3 "+(busy?"pe-processing":"")}>
-    <textarea ref={input} id="portfolio-intention" value={draft} onChange={e=>setDraft(e.target.value)} rows={draft.length>300?3:1} maxLength={9000} placeholder={brief?"Explore further…":"What would you like to explore?"} className="pe-prompt-input max-h-[18dvh] min-w-0 flex-1 resize-none bg-transparent leading-relaxed text-[#171b16] outline-none" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void compose(draft,!!brief);}}}/>
+    <textarea ref={input} id="portfolio-intention" value={draft} onChange={e=>setDraft(e.target.value)} rows={!brief&&openingMode==="role"?4:draft.length>300?3:1} maxLength={!brief&&openingMode==="role"?8900:9000} placeholder={brief?"Explore further…":openingPlaceholder} onFocus={()=>setPromptFocused(true)} onBlur={()=>setPromptFocused(false)} className="pe-prompt-input max-h-[18dvh] min-w-0 flex-1 resize-none bg-transparent leading-relaxed text-[#171b16] outline-none" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){if(!brief&&openingMode==="role")return;e.preventDefault();submitDraft();}}}/>
     <motion.button whileHover={reduced?undefined:{scale:1.035}} whileTap={reduced?undefined:{scale:.92}} type="submit" disabled={!draft.trim()} aria-label="Explore your intention" className="pe-submit flex shrink-0 items-center justify-center rounded-full text-xl text-[#171b16] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]">→</motion.button>
    </div>
-   {!draft.trim()&&!busy&&!pair.length&&<motion.div layout={!reduced} className={"flex flex-wrap items-center gap-2 "+(brief?"mt-2":"mt-5 justify-center")}><span className="text-[10px] text-[#697064]">{brief?"Explore next":"Try exploring"}</span>{contextualHints.map(h=><button type="button" key={h.id} onClick={()=>{void compose(h.query,!!brief);}} title={h.query} className="rounded-full border border-[#a3d744] bg-white px-3 py-1.5 text-xs text-[#416000] transition-colors hover:bg-[#edffc9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]">{h.label} <span aria-hidden="true">↗</span></button>)}</motion.div>}
-   {!brief&&<div className="mt-7 flex flex-col items-center gap-3"><div className="flex items-center gap-3 text-[11px] font-semibold tracking-[.12em] text-[#697064]"><span aria-hidden="true" className="h-px w-12 bg-[#d8ddd3]"/>OR<span aria-hidden="true" className="h-px w-12 bg-[#d8ddd3]"/></div><motion.button ref={resumeLauncher} type="button" whileHover={reduced?undefined:{scale:1.04}} whileTap={reduced?undefined:{scale:.96}} onClick={()=>setResumeGame(true)} className="inline-flex items-center gap-2 border border-[#79a900] bg-[#c7fa42] px-4 py-2 text-[11px] font-bold tracking-[.12em] text-[#171b16] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]"><span aria-hidden="true">▸</span> PLAY MY PORTFOLIO</motion.button></div>}
-   <p className={(brief?"mt-2":"mt-10 sm:mt-12")+" text-center text-[10px] leading-tight text-[#697064]"}>Your submitted request may be sent to Gemini. Please omit confidential details.</p>
+   {brief&&!draft.trim()&&!busy&&!pair.length&&<motion.div layout={!reduced} className="mt-2 flex flex-wrap items-center gap-2"><span className="text-[10px] text-[#697064]">Explore next</span>{contextualHints.map(h=><button type="button" key={h.id} onClick={()=>{void compose(h.query,true);}} title={h.query} className="rounded-full border border-[#a3d744] bg-white px-3 py-1.5 text-xs text-[#416000] transition-colors hover:bg-[#edffc9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]">{h.label} <span aria-hidden="true">↗</span></button>)}</motion.div>}
+   {!brief&&openingMode==="role"&&<p className="mt-3 text-xs leading-relaxed text-[#697064]">Paste the requirements and use the arrow to explore relevant work and documented experience.</p>}
+   {!brief&&openingMode==="explore"&&<div className="mt-5 flex flex-col items-center gap-4">
+    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+     <button type="button" onClick={()=>void compose("Senior creative leadership")} className="group text-sm text-[#416000] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]">Explore my experience <span aria-hidden="true" className="inline-block transition-transform motion-reduce:transition-none group-hover:translate-x-0.5">↗</span></button>
+     <button type="button" onClick={surprise} className="group text-sm text-[#416000] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]">Surprise me <span aria-hidden="true" className="inline-block transition-transform motion-reduce:transition-none group-hover:translate-x-0.5">↗</span></button>
+     <button type="button" onClick={startRole} className="group text-sm text-[#416000] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]">Match me to a role <span aria-hidden="true" className="inline-block transition-transform motion-reduce:transition-none group-hover:translate-x-0.5">↗</span></button>
+    </div>
+    {!draft.trim()&&<div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2"><span className="text-[10px] text-[#697064]">Try asking</span>{[recruiterPrompts[1],recruiterPrompts[2],recruiterPrompts[3]].map(h=><button key={h.id} type="button" onClick={()=>{setDraft(h.query);requestAnimationFrame(()=>input.current?.focus());}} className="text-[11px] text-[#697064] underline decoration-[#b9c5ad] underline-offset-4 hover:text-[#416000] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]">{h.label}</button>)}</div>}
+   </div>}
+   {!brief&&openingMode==="explore"&&<div className="mt-7 flex flex-col items-center gap-3"><div className="flex items-center gap-3 text-[11px] font-semibold tracking-[.12em] text-[#697064]"><span aria-hidden="true" className="h-px w-12 bg-[#d8ddd3]"/>OR<span aria-hidden="true" className="h-px w-12 bg-[#d8ddd3]"/></div><motion.button ref={resumeLauncher} type="button" whileHover={reduced?undefined:{scale:1.04}} whileTap={reduced?undefined:{scale:.96}} onClick={()=>setResumeGame(true)} className="inline-flex items-center gap-2 border border-[#79a900] bg-[#c7fa42] px-4 py-2 text-[11px] font-bold tracking-[.12em] text-[#171b16] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]"><span aria-hidden="true">▸</span> PLAY MY PORTFOLIO</motion.button></div>}
+   <p className={(brief?"mt-2":"mt-6 sm:mt-8")+" text-center text-[10px] leading-tight text-[#697064]"}>Your submitted request may be sent to Gemini. Please omit confidential details.</p>
   </motion.form>
  </motion.header>
  {brief&&<motion.div initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.35}} className="relative flex min-h-0 flex-1 gap-4 px-5 pb-4 pt-3 sm:px-8 lg:gap-7 lg:px-12">
