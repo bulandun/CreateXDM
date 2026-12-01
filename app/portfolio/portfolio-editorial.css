@@ -163,69 +163,35 @@
 @media(prefers-reduced-motion:reduce){.pe-root .pe-artwork-arrow{transition:none!important;transform:none!important}.pe-root .pe-media:hover .pe-image{transform:none!important}}
 
 
-/* Quiet editorial motion: one-time arrivals and responsive details, never decorative loops. */
-.pe-root:not(.pe-curated) header .pe-display{
- animation:pe-welcome-reveal .82s cubic-bezier(.22,1,.36,1) both;
-}
-.pe-root:not(.pe-curated) header .pe-display>span{
- display:inline-block;
- animation:pe-period-arrive .55s cubic-bezier(.22,1,.36,1) .35s both;
-}
-.pe-root:not(.pe-curated) header .pe-prompt{
- animation:pe-prompt-arrive .65s cubic-bezier(.22,1,.36,1) .12s both;
-}
+/* Stable editorial motion: opacity and colour only. Layout and artwork never scale. */
+.pe-root:not(.pe-curated) header .pe-display,
+.pe-root:not(.pe-curated) header .pe-prompt{animation:pe-quiet-fade .32s ease-out both}
+.pe-root [aria-label="Suggested topics"],
+.pe-root [aria-label="Ways to explore"]{animation:pe-quiet-fade .28s ease-out both}
 .pe-root .pe-prompt{position:relative}
 .pe-root .pe-prompt:focus-within{border-bottom-width:1px}
-.pe-root .pe-prompt::before{
- content:"";position:absolute;pointer-events:none;left:0;right:0;bottom:-1px;height:2px;
- background:#94c923;transform:scaleX(0);transform-origin:left center;
- transition:transform .44s cubic-bezier(.22,1,.36,1);
-}
-.pe-root .pe-prompt:focus-within::before{transform:scaleX(1)}
+.pe-root .pe-prompt::before{content:"";position:absolute;pointer-events:none;left:0;right:0;bottom:-1px;height:2px;background:#94c923;opacity:0;transition:opacity .2s ease}
+.pe-root .pe-prompt:focus-within::before{opacity:1}
 .pe-root .pe-prompt.pe-processing::before{opacity:0}
-.pe-root [aria-label="Suggested topics"]>button{
- animation:pe-tab-arrive .48s cubic-bezier(.22,1,.36,1) both;
-}
-.pe-root [aria-label="Suggested topics"]>button:nth-of-type(1){animation-delay:.19s}
-.pe-root [aria-label="Suggested topics"]>button:nth-of-type(2){animation-delay:.23s}
-.pe-root [aria-label="Suggested topics"]>button:nth-of-type(3){animation-delay:.27s}
-.pe-root [aria-label="Suggested topics"]>button:nth-of-type(4){animation-delay:.31s}
-.pe-root [aria-label="Suggested topics"]>button:nth-of-type(5){animation-delay:.35s}
-.pe-root [aria-label="Suggested topics"]>button:nth-of-type(6){animation-delay:.39s}
-.pe-root [aria-label="Ways to explore"]>button{animation:pe-tab-arrive .48s cubic-bezier(.22,1,.36,1) .38s both}
-.pe-root [aria-label="Ways to explore"]>button:nth-of-type(2){animation-delay:.42s}
-.pe-root header button.rounded-full{
- transition:background-color .24s,color .24s,border-color .24s,translate .24s cubic-bezier(.22,1,.36,1),box-shadow .24s;
-}
-.pe-root header button.rounded-full>span{display:inline-block;transition:transform .3s cubic-bezier(.22,1,.36,1)}
-.pe-root header button.rounded-full:focus-visible>span{transform:translate(2px,-2px)}
-.pe-root .pe-artwork-caption{transition:background-color .32s,color .32s}
-.pe-root .pe-artwork-caption::after{
- content:"";position:absolute;pointer-events:none;left:0;right:0;top:0;height:2px;background:#9ed52e;
- transform:scaleX(0);transform-origin:left center;transition:transform .42s cubic-bezier(.22,1,.36,1);
-}
-.pe-root .pe-media:focus-visible .pe-artwork-caption::after,.pe-root .pe-media.pe-active .pe-artwork-caption::after{transform:scaleX(1)}
-.pe-root .pe-exhibition-kicker>span{animation:pe-period-arrive .42s cubic-bezier(.22,1,.36,1) both}
-.pe-root .pe-artwork-dialog[open] .pe-artwork-viewer{animation:pe-viewer-arrive .3s ease-out both}
+.pe-root header button.rounded-full{transition:background-color .2s,color .2s,border-color .2s}
+.pe-root .pe-artwork-caption{transition:background-color .2s,color .2s}
+.pe-root .pe-artwork-caption::after{content:"";position:absolute;pointer-events:none;left:0;right:0;top:0;height:2px;background:#9ed52e;opacity:0;transition:opacity .2s ease}
+.pe-root .pe-media:focus-visible .pe-artwork-caption::after,.pe-root .pe-media.pe-active .pe-artwork-caption::after{opacity:1}
+.pe-root .pe-artwork-dialog[open] .pe-artwork-viewer{animation:pe-quiet-fade .24s ease-out both}
+.pe-root .pe-image,.pe-root .pe-media:hover .pe-image,.pe-root .pe-primary:active,.pe-root .pe-media:hover .pe-artwork-arrow,.pe-root .pe-tile:hover .pe-fragment-arrow{transform:none;transition:none}
+.pe-root .pe-processing:after{left:0;width:100%;animation:pe-quiet-pulse 1.2s ease-in-out infinite alternate}
+.pe-root .pe-live-status:before{animation:pe-quiet-pulse .9s ease-in-out infinite alternate}
 @media(hover:hover) and (pointer:fine){
- .pe-root header button.rounded-full:hover{translate:0 -2px;box-shadow:0 4px 12px #4160000d}
- .pe-root header button.rounded-full:hover>span{transform:translate(2px,-2px)}
- .pe-root .pe-media:hover .pe-artwork-caption::after{transform:scaleX(1)}
+ .pe-root .pe-media:hover .pe-artwork-caption::after{opacity:1}
  .pe-root .pe-media:not(.pe-active):not(.pe-lead):hover .pe-artwork-caption{background:#f6faef}
- .pe-root .pe-media:hover .pe-image{transform:scale(1.035)}
 }
-.pe-root header button.rounded-full:active{translate:0 0}
-@keyframes pe-welcome-reveal{from{opacity:0;clip-path:inset(0 0 20% 0);translate:0 10px}to{opacity:1;clip-path:inset(0);translate:0 0}}
-@keyframes pe-period-arrive{from{opacity:0;scale:.55}to{opacity:1;scale:1}}
-@keyframes pe-prompt-arrive{from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
-@keyframes pe-tab-arrive{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-@keyframes pe-viewer-arrive{from{opacity:.35}to{opacity:1}}
+@keyframes pe-quiet-fade{from{opacity:.15}to{opacity:1}}
+@keyframes pe-quiet-pulse{from{opacity:.35}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){
- .pe-root:not(.pe-curated) header .pe-display,.pe-root:not(.pe-curated) header .pe-display>span,
- .pe-root:not(.pe-curated) header .pe-prompt,.pe-root [aria-label="Suggested topics"]>button,
- .pe-root [aria-label="Ways to explore"]>button,.pe-root .pe-exhibition-kicker>span,.pe-root .pe-artwork-dialog[open] .pe-artwork-viewer{animation:none!important}
- .pe-root .pe-prompt::before,.pe-root header button.rounded-full,.pe-root header button.rounded-full>span,
+ .pe-root:not(.pe-curated) header .pe-display,.pe-root:not(.pe-curated) header .pe-prompt,
+ .pe-root [aria-label="Suggested topics"],.pe-root [aria-label="Ways to explore"],
+ .pe-root .pe-artwork-dialog[open] .pe-artwork-viewer,
+ .pe-root .pe-processing:after,.pe-root .pe-live-status:before{animation:none!important}
+ .pe-root .pe-prompt::before,.pe-root header button.rounded-full,
  .pe-root .pe-artwork-caption,.pe-root .pe-artwork-caption::after{transition:none!important}
- .pe-root header button.rounded-full:hover{translate:none}
- .pe-root header button.rounded-full:hover>span,.pe-root header button.rounded-full:focus-visible>span,.pe-root .pe-media:hover .pe-image{transform:none!important}
 }
