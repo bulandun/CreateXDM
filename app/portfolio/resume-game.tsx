@@ -131,7 +131,7 @@ export default function ResumeGame({onClose}:{onClose:()=>void}){
  if(scenery&&scenery.complete&&scenery.naturalWidth){const off=(t*23)%W;g.drawImage(scenery,-off,38,W,H-38);g.drawImage(scenery,W-off,38,W,H-38);rect(0,38,W,H-38,"#03071144");}
  if(!artReady&&!(scenery&&scenery.complete&&scenery.naturalWidth))for(let i=0;i<8;i++){const a=((i*168-t*76)%1344+1344)%1344-168;const top=62+(i%3)*9;for(let j=0;j<2;j++){const yy=j===0?38:H-58;metal(a,yy,154,20);for(let k=0;k<3;k++){const xx=a+18+k*48;poly([[xx,yy+20],[xx+15,yy+20],[xx+37,yy+42],[xx+28,yy+42]],"#38434a");rect(xx+6,yy+4,18,3,"#9caa9b");}}metal(a+44,H-92,54,32);orb(a+71,H-76,10,"#b4ed59",t*.5+i);g.strokeStyle="#6f4b43";g.lineWidth=5;g.beginPath();g.moveTo(a+8,top);g.bezierCurveTo(a+35,top+22,a+110,top-11,a+154,top+16);g.stroke();}
  for(let j=items.length-1;j>=0;j--){const a=items[j];a.x-=162*dt;if(t<magnet&&Math.abs(a.x-x)<280){a.y+=(y-a.y)*Math.min(1,dt*5);}const dx=a.x-x,dy=a.y-y;
- if(Math.abs(dx)<106&&Math.abs(dy)<33){collected.add(a.i);tone(523,.1,"triangle",.07);tone(784,.15,"triangle",.07,.09);achievement=a.i;achievementUntil=t+3.2;notice="";noticeUntil=0;burst(a.x,a.y);items.splice(j,1);continue;}
+ if(Math.abs(dx)<106&&Math.abs(dy)<33){collected.add(a.i);tone(523,.1,"triangle",.07);tone(784,.15,"triangle",.07,.09);achievement=a.i;achievementUntil=t+1.4;notice="";noticeUntil=0;burst(a.x,a.y);items.splice(j,1);continue;}
  if(a.x< -240){items.splice(j,1);continue;}
  const width=skills[a.i][0].length*8+38;rect(a.x-14,a.y-16,width,32,"#122d2d");rect(a.x-14,a.y-16,width,2,lime);rect(a.x-14,a.y+14,width,2,"#668b34");orb(a.x,a.y,11,lime,t*2+a.i);label(skills[a.i][0],a.x+16,a.y+5,13,"#e8ffbc");}
  for(let j=powers.length-1;j>=0;j--){const p=powers[j];p.x-=145*dt;if(p.x< -150){powers.splice(j,1);continue;}if(!boss&&Math.hypot(p.x-x,p.y-y)<48){if(p.i===0)spreadUnlocked=true;if(p.i===1){podUnlocked=true;podReady=0;}if(p.i===2)magnet=t+12;if(p.i===3)shield=Math.min(5,shield+1);if(p.i===4)turbo=t+12;if(p.i===5)rapid=t+15;if(p.i===6)mega=t+15;if(p.i===7)barrier=t+20;bonus+=250;tone(440,.12,"triangle",.07);tone(660,.12,"triangle",.07,.1);tone(880,.15,"triangle",.07,.2);notice=powerLabels[p.i]+" ACTIVATED";noticeUntil=t+2.5;burst(p.x,p.y);powers.splice(j,1);continue;}if(!boss){const color=powerColors[p.i];g.shadowColor=color;g.shadowBlur=18;poly([[p.x-17,p.y],[p.x-9,p.y-17],[p.x+9,p.y-17],[p.x+17,p.y],[p.x+9,p.y+17],[p.x-9,p.y+17]],color);g.shadowBlur=0;rect(p.x-8,p.y-8,16,16,"#102333");orb(p.x,p.y,19,color,t*3);label(["S","G","M","+","»","R","L","B"][p.i],p.x-5,p.y+5,14,"#07131b");label(powerLabels[p.i],p.x+24,p.y+5,12,color);}}
@@ -181,9 +181,10 @@ export default function ResumeGame({onClose}:{onClose:()=>void}){
  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;rect(p.x,p.y,3,3,lime);if(p.life<=0)particles.splice(i,1);}
  rect(0,0,W,38,"#0b151b");label("EXPERIENCE "+collected.size+"/"+skills.length,20,24,16);label("HULL "+shield,335,24,16);label("WAVE",445,18,11,"#68f4df");rect(495,9,96,10,"#283d49");rect(495,9,96*waveCharge,10,"#68f4df");label(waveCharge>=1?"READY":charging?"CHARGING":"HOLD C",445,33,10,"#68f4df");label(spread?"SPREAD ON":"SPREAD 5",610,14,10,"#68f4df");label(pod?(t<podReady?"POD RECHARGING":"POD READY"):"POD 10",610,29,10,"#ffce71");label("SCORE "+String(collected.size*100+bonus).padStart(4,"0"),760,24,16);
  if(!boss&&achievement>=0&&t<achievementUntil){
- const age=3.2-(achievementUntil-t),a=Math.min(1,age*7,(achievementUntil-t)*4);
- g.save();g.globalAlpha=a;const yy=67-18*Math.max(0,1-age*6);rect(190,yy,580,104,"#07101bf0");rect(190,yy,580,3,lime);rect(190,yy+101,580,3,lime);
- orb(236,yy+52,25,lime,t*3);g.textAlign="center";label("EXPERIENCE UNLOCKED   +100 XP",493,yy+25,13,"#68f4df");label(skills[achievement][0],493,yy+54,22,lime);label(skills[achievement][1],493,yy+79,16,"#ffffff");g.textAlign="left";g.restore();
+ const age=1.4-(achievementUntil-t),alpha=Math.max(0,Math.min(1,age*14,(achievementUntil-t)*7));
+ g.save();g.globalAlpha=alpha;const yy=H-46;rect(12,yy,385,39,"#07101be8");rect(12,yy,3,39,lime);
+ label("+100 XP  /  "+skills[achievement][0],23,yy+15,12,lime);
+ label(skills[achievement][1],23,yy+30,11,"#ffffff");g.restore();
  }
  if(t<noticeUntil&&notice){g.save();g.textAlign="center";rect(105,414,750,36,"#07101be8");label(notice,W/2,438,16,"#ffffff");g.textAlign="left";g.restore();}
  if(t<barrier){g.strokeStyle="#77bbff";g.lineWidth=3;g.beginPath();g.ellipse(x,y,67,43,0,0,Math.PI*2);g.stroke();}
