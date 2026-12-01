@@ -126,6 +126,43 @@ function uniqueVisuals(tiles:Tile[],preferred?:string|null):Tile[]{
 }
 function decodeURIComponentSafe(value:string){try{return decodeURIComponent(value)}catch{return value}}
 // Direct image evidence must outrank general project associations on a narrow search.
+// Normalize equivalent visitor wording before any routing or evidence ranking.
+function normalizeSearch(value:string){
+ return value.toLowerCase().normalize("NFKC").replace(/[’']/g,"").replace(/[–—-]/g," ").replace(/&/g," and ").replace(/[^\p{L}\p{N}\s:]/gu," ").replace(/\s+/g," ").trim()
+  .replace(/^(?:please )?(?:show me|tell me about|explore|find|give me examples of|do you have experience in|what is your experience in|what about)\s+/,"")
+  .replace(/^(?:your|my|some)\s+/,"").replace(/\s+(?:please|experience|examples|work)$/,"").trim();
+}
+function canonicalSearch(value:string){
+ const q=normalizeSearch(value);
+ const routes:[RegExp,string][]=[
+  [/^(?:leadership|(?:senior )?creative leadership|creative director|creative direction|team leadership|leading teams|creative management|experience|my experience)$/,"Senior creative leadership"],
+  [/^(?:ai|artificial intelligence|generative ai|creative ai|agentic ai|ai powered creative workflows|generative ai creative workflows|ai workflows|ai tools)$/,"Generative AI creative workflows"],
+  [/^(?:app|apps|applications|app design|mobile apps?|digital products?|digital product design|ux|ui|ux ui|interfaces?|interactive and technology design)$/,"Digital product design"],
+  [/^(?:global brands and campaigns|brand development and campaigns|branding|brand management|brand development|brand campaigns|campaigns)$/,"Brand development and campaigns"],
+  [/^(?:events?|experiential marketing|events and experiential design|experiential design|exhibitions?)$/,"Events and experiential design"],
+  [/^(?:cross functional collaboration|agency and supplier management|agencies|agency management|supplier management|team collaboration)$/,"Agency and supplier management"],
+  [/^(?:technical and b2b storytelling|technical and business storytelling|b2b storytelling|technical storytelling|business storytelling)$/,"Technical and business storytelling"],
+  [/^(?:film and visual storytelling|film and documentary storytelling|filmmaking|documentaries|documentary|film|visual storytelling)$/,"Film and documentary storytelling"],
+  [/^(?:04|micro mobility|micromobility|04 micro mobility|bicycles?|bikes?|scooters?)$/,"04 micro mobility"],
+  [/^(?:innovation with impact|innovation|innovative work|open innovation)$/,"Innovation"],
+  [/^(?:creative education|education|creative education workshops and teaching|teaching)$/,"Creative education workshops and teaching"],
+  [/^(?:urban x|urbanx)$/,"Urban X"],
+  [/^(?:designxdm|design xdm)$/,"DesignXDM"],
+  [/^(?:gaming|games?|game design)$/,"Gaming"],
+  [/^(?:guidelines|brand guidelines|brand standards)$/,"Brand guidelines"]
+ ];
+ return routes.find(([pattern])=>pattern.test(q))?.[1]||value.trim();
+}
+const searchStop=new Set("a an the and or of to in for with on at by from is are be as it its this that i me my your you how what show tell about some more less only please want looking need someone experience work project projects portfolio further can could would have has did do does any examples example skills skill".split(" "));
+function searchTerms(value:string){
+ return [...new Set(normalizeSearch(value).split(/[^\p{L}\p{N}]+/u).filter(w=>w&&!searchStop.has(w)).map(w=>w.length>4?w.replace(/(?:ies)$/,"y").replace(/s$/,""):w))];
+}
+function evidenceMatch(query:string,fields:string[]){
+ const words=searchTerms(query);if(!words.length)return 0;
+ const hay=new Set(fields.flatMap(searchTerms));
+ const matched=words.filter(w=>hay.has(w)).length;
+ return matched===words.length?matched:0;
+}
 function directImageMatches(query:string):Tile[]{
  const q=query.trim().toLowerCase().replace(/[\s-]+/g," ");
  if(!q||q.length<3||q.split(" ").length>4||/\b(exclude|without|not|compare|versus|connections?)\b/.test(q))return [];
@@ -228,7 +265,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const narrativeIds=narrative?Array.from(new Set(narrative.chapters.flatMap(c=>c.facts.map(id=>getFact(id)?.project).filter((id):id is string=>!!id)))):[];
  const gamingIntent=/\b(games?|gaming|eldernight|flight fee dodger|flightfeedodger|popbitch|pixel art)\b/i.test(brief.split("\nRefinement: ").slice(-1)[0]||"");
  const baseRanked=brief&&narrativeIds.length?narrativeIds:brief?planIntent("all",brief).ranked.map(d=>d.id):defaultIds;
- const latestIntent=brief.split("\nRefinement: ").slice(-1)[0]||"";
+ const rawIntent=brief.split("\nRefinement: ").slice(-1)[0]||"";
+ const latestIntent=canonicalSearch(rawIntent);
  const emerging=interpretExploration(latestIntent,discoveryEvents);
  const insight=emerging&&dismissedInsight!==emerging.id+":"+emerging.next?emerging:null;
  const designIntent=/\b(design|creative direction|art direction|visual identity|branding|automotive)\b/i.test(latestIntent)&&! /\b(school|education|student|workshop|hackathon|game|gaming|ai|agentic|ux|ui|interface|research|sustainab|innovation|co:lab|designxdm|eldernight|flight fee|exclude|without|only|just|not)\b/i.test(latestIntent);
@@ -247,7 +285,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const theme=themeFor(leadershipIntent?"creative leadership":/^cross-functional collaboration$/i.test(latestIntent)?"Agency and supplier management":latestIntent);
  const thematicBoard=theme&&!focus&&!pair.length&&!explorationAnchor?theme:null;
  const leadershipBoard=leadershipIntent&&!focus&&!pair.length&&!explorationAnchor;
- const strictGuide=!!thematicBoard&&exactGuide&&thematicBoard.id!=="creative-role";
+ const strictGuide=!!thematicBoard&&thematicBoard.id!=="creative-role"&&thematicBoard.id!=="visualarchive";
  const priority=pair.length===2?[...pair,...suggestConcepts(pair)]:focus?[focus,...suggestConcepts([focus])]:thematicBoard?[...thematicBoard.projects,...ranked.filter(id=>!thematicBoard.projects.includes(id))]:ranked;
  const pairCandidates=pair.length===2?candidatesFor(pair):[];
  const pairConnection=pairCandidates.find(c=>c.key===pairKey)||pairCandidates[0];
@@ -360,8 +398,31 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const candidatePool=classified.length?Array.from(new Map([...rankedPoolForComposition.slice(0,1),...classified,...rankedPoolForComposition.slice(1)].map(t=>[t.id,t])).values()):rankedPoolForComposition;
  const allowDirect=!focus&&!pair.length&&!explorationAnchor&&!thematicBoard&&!appIntent;
  const literalMatches=allowDirect?directImageMatches(latestIntent):[];
- const kalahariFallback=allowDirect&&!literalMatches.length&&/^\s*kalahari(?: desert)?\s*$/i.test(latestIntent)?directImageMatches("desert"):[];
- const directMatches=literalMatches.length?literalMatches:kalahariFallback;
+ const kalahariFallback:Tile[]=[]; // Never substitute generic desert images for an unverified location.
+ const directMatches=literalMatches;
+ // Unknown requests are matched against individual evidence, never the default exhibition.
+ const normalizedIntent=normalizeSearch(latestIntent);
+ const namedProjects:Record<string,string>={"lynk and co":"lynk","lynk co":"lynk","geely":"geely","geely documentaries":"geely","geely holding":"reports","co:lab":"colab","colab":"colab","bloodhound":"bloodhound","bloodhound ssc":"bloodhound","eldernight":"eldernight","flight fee dodger":"flightfee","flightfeedodger":"flightfee","urban x":"urbanx","designxdm":"designxdm","unblank the canvas":"unblank","china field recordings":"field","future interfaces":"research","creative technology showreel":"showreel"};
+ const namedProject=namedProjects[normalizedIntent];
+ const namedPool=namedProject&&!focus&&!pair.length&&!explorationAnchor?tilesFor(getProject(namedProject)!,availableImages):[];
+ const scopeMatch=normalizedIntent.match(/^(?:lynk and co|lynk co|geely|co:lab|colab|bloodhound(?: ssc)?|eldernight|flight fee dodger|urban x|designxdm|unblank the canvas)\b/);
+ const scopedProject=scopeMatch?namedProjects[scopeMatch[0]]:undefined;
+ const scopedQuery=scopedProject&&!namedProject?normalizedIntent.slice(scopeMatch![0].length).trim():latestIntent;
+ const isRoleRequest=/^match these role requirements to documented creative portfolio evidence:/i.test(rawIntent)||rawIntent.length>300&&/\b(?:qualifications|requirements|responsibilities)\b/i.test(rawIntent);
+ const isConnectionRequest=/\b(?:compare|versus|connection|connections)\b/i.test(rawIntent);
+ const isBroadGuide=(!scopedProject||!!namedProject)&&(exactGuide||leadershipBoard||gamingIntent||isMicroMobilityRequest(latestIntent)||/^(?:technology|tech|technical|creative technology|visual archive|innovation|physical products?|product|products|product design|brand guidelines|brand|marketing|education|workshops|photography)$/i.test(latestIntent));
+ const requiresEvidence=!!brief&&!focus&&!pair.length&&!explorationAnchor&&!namedProject&&!isRoleRequest&&!isConnectionRequest&&!isBroadGuide;
+ const searchPool=requiresEvidence?uniqueVisuals(projects.flatMap(p=>tilesFor(p,availableImages))).flatMap(t=>{
+  if(scopedProject&&t.project!==scopedProject)return [];
+  const name=decodeURIComponentSafe(t.src?.split("/").pop()||"");
+  const record=(visualIndex as Record<string,{caption:string;keywords:string[];confidence:number}>)[name];
+  const reviewed=contextualizeVisual(t,visualIndex,scopedQuery);
+  const fields=[t.label,t.tags||"",t.fact?getFact(t.fact)?.text||"":"",reviewed.approved?reviewed.label:"",reviewed.approved?reviewed.meaning||"":"",...(record&&record.confidence>=.8?[record.caption,...record.keywords]:[])];
+  const score=evidenceMatch(scopedQuery,fields);
+  if(!score)return [];
+  return [{tile:reviewed.approved?{...reviewed}:t,score:score*10+Number(!!reviewed.approved)*2+Number(t.kind==="image"||t.kind==="video")}];
+ }).sort((a,b)=>b.score-a.score).map(x=>x.tile):[];
+
  const uniquePool=uniqueVisuals(candidatePool,selected);
  const poolForComposition=(!strictGuide&&!focus&&!pair.length&&!explorationAnchor)?diversifyBoard(uniquePool,recentVisuals,latestIntent):uniquePool;
  const concise:Tile[]=[];
@@ -378,7 +439,9 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const documentPrefix=/\bpackaging\b/i.test(latestIntent)?"lynk-packaging-":/\b(studio photography|shooting guidelines|lighting)\b/i.test(latestIntent)?"lynk-studio-":selected?.startsWith("lynk-packaging-")?"lynk-packaging-":selected?.startsWith("lynk-studio-")?"lynk-studio-":null;
  const rawBoard=focus==="designxdm"?(moreEvidence?uniqueFocused:[...uniqueFocused.filter(t=>t.kind==="image"||t.kind==="video"),...uniqueFocused.filter(t=>t.fact==="designxdm.gpt"||t.fact==="designxdm.adoption").filter(t=>t.kind==="evidence")]):focus==="micro04"?(moreEvidence?uniqueFocused:uniqueFocused.filter(t=>t.kind==="image"||t.kind==="video")):thematicBoard?.id==="visualarchive"?poolForComposition:appTiles.length?(moreEvidence?poolForComposition:concise):thematicBoard?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence&&documentPrefix&&!pair.length?Array.from(new Map([...poolForComposition.filter(t=>t.id.startsWith(documentPrefix)),...(gallery.lynk||[]).filter(t=>t.id.startsWith(documentPrefix)),...poolForComposition.filter(t=>t.fact===(documentPrefix==="lynk-studio-"?"lynk.studio":"lynk.packaging")&&!t.src)].map(t=>[t.id,t])).values()):themedTiles.length?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
  const leadershipTiles=leadershipBoard?leadershipEvidence(availableImages):[];
- const all=uniqueVisuals(leadershipBoard?(moreEvidence?leadershipTiles:leadershipTiles.slice(0,limit)):directMatches.length?(moreEvidence?directMatches:directMatches.slice(0,limit)):rawBoard,selected);
+ const relevantBoard=leadershipBoard?leadershipTiles:namedPool.length?namedPool:requiresEvidence?searchPool:directMatches.length?directMatches:rawBoard;
+ const all=uniqueVisuals(leadershipBoard||namedPool.length||requiresEvidence||directMatches.length?(moreEvidence?relevantBoard.slice(0,60):relevantBoard.slice(0,limit)):rawBoard,selected);
+ const noRelevantEvidence=!!brief&&all.length===0;
  const mediaWorks=all.filter(t=>!!(t.src||t.video));
  const viewerIndex=mediaWorks.findIndex(t=>t.id===viewerId);
  const viewerWork=viewerIndex>=0?mediaWorks[viewerIndex]:undefined;
@@ -447,7 +510,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  function focusProject(id:string){const p=getProject(id);if(!p)return;const first=tilesFor(p,availableImages)[0];if(!first)return;enterFocus(id);choose(first.id);}
  function undo(){setRecentVisuals([]);setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);stop();clearPair();setFocus(null);const last=prior[prior.length-1];if(!last)return;setPrior(s=>s.slice(0,-1));setBrief(last.brief);setNarrative(last.narrative);setDraft("");setSelected(null);setTab("board");setPanel(false);}
  async function compose(value:string,refine=false){
-  const q=value.trim();if(!q)return;setRecentVisuals(previous=>Array.from(new Set([...previous,...all.filter(t=>t.kind==="image"||t.kind==="video").map(t=>t.id)])).slice(-36));setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);setMoreEvidence(false);const context=refine?brief.slice(-6000):"";const combined=context?context+"\nRefinement: "+q:q;stop();clearPair();setFocus(isMicroMobilityRequest(q)?"micro04":/\b(?:design[\s_-]*xdm|aura labs|football shirt designer|designers? mood ?board gpt)\b/i.test(q)&&!/\b(?:compare|versus|connections?|without|exclude|not)\b/i.test(q)?"designxdm":null);setRevealed([]);const ticket=seq.current;const controller=new AbortController();request.current=controller;
+  const q=canonicalSearch(value);if(!q)return;setRecentVisuals(previous=>Array.from(new Set([...previous,...all.filter(t=>t.kind==="image"||t.kind==="video").map(t=>t.id)])).slice(-36));setDiscoveryEvents([]);setDismissedInsight("");setExplorationAnchor(null);setMoreEvidence(false);const context=refine?brief.slice(-6000):"";const combined=context?context+"\nRefinement: "+q:q;stop();clearPair();setFocus(isMicroMobilityRequest(q)?"micro04":/\b(?:design[\s_-]*xdm|aura labs|football shirt designer|designers? mood ?board gpt)\b/i.test(q)&&!/\b(?:compare|versus|connections?|without|exclude|not)\b/i.test(q)?"designxdm":null);setRevealed([]);const ticket=seq.current;const controller=new AbortController();request.current=controller;
   setPrior(h=>[...h,{brief,narrative}]);setBrief(combined.slice(-9000));setDraft("");setNarrative(localNarrative(q,context,trail));setSelected(null);setPanel(false);setTab("board");setBusy(true);setAbout(false);setDossier(false);
   const timeout=setTimeout(()=>controller.abort(),9500);
   try{const r=await fetch("/portfolio/api/narrative",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,context,visited:trail,selected:tile?.fact||""}),signal:controller.signal});if(r.ok){const data=await r.json();if(ticket!==seq.current)return;if(data.source==="gemini"){const valid=validateNarrative(data,combined);if(valid)setNarrative(valid);}}}catch{}finally{clearTimeout(timeout);if(ticket===seq.current)setBusy(false);}
@@ -496,8 +559,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const gap=profile.style==="pixel"?8:profile.style==="research"?20:16;
  const baseHeight=leadershipBoard?Math.max(150,Math.min(235,Math.floor((fit.height-24-(rows-1)*gap)/Math.max(1,weightSum)))):fit.height>100&&isCompact?Math.max(125,Math.min(310,Math.floor((fit.height-24-(rows-1)*gap)/weightSum))):180;
  const heightFor=(i:number)=>Math.round(baseHeight*(isCompact?weights[rowFor[i]]||1:1));
- const exhibitionTitle=leadershipBoard?"Creative leadership · From direction to delivery":pair.length===2?(connection?.label||"Connected work"):focus?getProject(focus)?.title||latestIntent:kalahariFallback.length?"Related desert imagery":thematicBoard?.label||(latestIntent.length<=70?latestIntent:"Selected work");
- const exhibitionKind=leadershipBoard?"Leadership & impact":pair.length===2?"Creative connection":profile.style==="cinematic"?"Visual storytelling":profile.style==="editorial"?"Design systems":profile.style==="lab"?"Creative technology":profile.style==="pixel"?"Interactive experiments":profile.style==="workshop"?"Learning through making":profile.style==="research"?"Research & discovery":"Adaptive exhibition";
+ const exhibitionTitle=noRelevantEvidence?"No direct match found":namedPool.length&&namedProject?getProject(namedProject)!.title:leadershipBoard?"Creative leadership · From direction to delivery":pair.length===2?(connection?.label||"Connected work"):focus?getProject(focus)?.title||latestIntent:kalahariFallback.length?"Related desert imagery":thematicBoard?.label||(latestIntent.length<=70?latestIntent:"Selected work");
+ const exhibitionKind=noRelevantEvidence?"Search results":leadershipBoard?"Leadership & impact":pair.length===2?"Creative connection":profile.style==="cinematic"?"Visual storytelling":profile.style==="editorial"?"Design systems":profile.style==="lab"?"Creative technology":profile.style==="pixel"?"Interactive experiments":profile.style==="workshop"?"Learning through making":profile.style==="research"?"Research & discovery":"Adaptive exhibition";
  return <div className={"pe-root "+(brief?"pe-curated pe-"+profile.style+" ":"")+"flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#ffffff] text-[#171b16]"} style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
  {resumeGame&&<ResumeGame onClose={closeResumeGame}/>}
  <div className="flex min-h-0 flex-1 flex-col">
@@ -541,6 +604,11 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   </div>
   <AnimatePresence>{insight&&!compareMode&&!pair.length&&!focus&&<motion.div key={insight.id+":"+insight.next} initial={reduced?false:{opacity:0,y:-5}} animate={{opacity:1,y:0}} exit={{opacity:0}} className="pe-discovery"><div className="min-w-0"><p className="pe-discovery-label">A direction emerging</p><p className="pe-discovery-title">{insight.label}</p></div><button className="pe-discovery-action" title={insight.reason} onClick={()=>void connect(insight.anchor,insight.next)}>Explore {getProject(insight.next)?.title} ↗</button><button className={soft+" shrink-0"} aria-label="Dismiss suggested direction" onClick={()=>setDismissedInsight(insight.id+":"+insight.next)}>×</button></motion.div>}</AnimatePresence>
   <div ref={attachCanvas} className="relative min-h-0 flex-1 overflow-auto overscroll-contain rounded-sm" aria-label="Adaptive visual portfolio canvas">
+   {noRelevantEvidence&&<div className="mx-auto flex min-h-[200px] max-w-xl flex-col items-start justify-center gap-4 py-10">
+    <p className="text-lg leading-relaxed text-[#171b16]">I couldn't find documented portfolio evidence for “{rawIntent.slice(0,180)}”.</p>
+    <p className="text-sm text-[#697064]">Try a different term or explore a related competency. I won't fill this space with unrelated work.</p>
+    <div className="flex flex-wrap gap-4">{["Creative leadership","Brand guidelines","Digital product design"].map(q=><button key={q} onClick={()=>void compose(q,false)} className={action}>{q} ↗</button>)}</div>
+   </div>}
    <motion.div ref={board} layout={!reduced} transition={{layout:{type:"spring",stiffness:210,damping:30}}} className="pe-grid relative mx-auto grid min-h-full content-start items-stretch gap-3 pb-3 pt-1 sm:gap-3.5" style={{gridTemplateColumns:"repeat("+columns+", minmax(0,1fr))",width:canvasScale*100+"%",minWidth:columns*78+"px"}}>
     <svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden="true">{lines.map(l=><motion.path key={l.id} d={"M "+l.x1+" "+l.y1+" C "+l.x1+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+l.y2} fill="none" stroke="#79a900" strokeWidth="1.2" initial={reduced?false:{opacity:0}} animate={{opacity:.48}} transition={{duration:reduced?0:.5}}/>)}</svg>
     <AnimatePresence mode="popLayout" initial={true}>{all.map((t,i)=>{const p=getProject(t.project)!;const active=selected===t.id||pair.includes(t.project);const connected=links.some(r=>r.id===t.project);const span=spanFor(t,i);const isMedia=t.kind==="image"||t.kind==="video";return <motion.button ref={el=>{tileRefs.current[t.id]=el;}} layout={!reduced} key={t.id} initial={reduced?false:{opacity:0,scale:profile.style==="pixel"?1:.96,y:profile.style==="pixel"?0:24}} animate={{y:0,opacity:pair.length===2&&!pair.includes(t.project)&&t.project!==connection?.bridge?0.78:1,scale:1}} exit={reduced?{opacity:0}:{opacity:0,scale:.96,y:-8}} whileTap={reduced?undefined:{scale:.985}} transition={{layout:{type:"spring",stiffness:220,damping:29},opacity:{duration:reduced?0:.3,delay:reduced?0:Math.min(i*.085,.42)},y:{duration:reduced?0:.55,delay:reduced?0:Math.min(i*.085,.42)},scale:{duration:reduced?0:.3}}} onClick={e=>selectTile(t,e.shiftKey)} onDoubleClick={()=>enterFocus(t.project)} aria-label={p.title+": "+t.label} aria-pressed={active} className={"pe-tile "+(i===0?"pe-lead ":"")+(t.id===explorationAnchor?"pe-anchor ":"")+"group relative min-w-0 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#416000] "+(active?"pe-active ":"")+(t.id===heroProof?"pe-hero-proof ":"")+(isMedia?"pe-media":"")} style={{gridColumn:"span "+span}}><div className={"relative rounded-md "+(isMedia?"overflow-hidden bg-[#f2f4ef]":"")} style={{minHeight:heightFor(i),height:isMedia?heightFor(i):"100%"}}>{isMedia?<div className="pe-artwork-stage"><TileContent key={t.id} tile={t} p={p}/></div>:<TileContent key={t.id} tile={t} p={p}/>}{isMedia&&!reduced&&<motion.span aria-hidden="true" className="pe-image-reveal" initial={profile.style==="pixel"?{scaleY:1}:{scaleX:1}} animate={profile.style==="pixel"?{scaleY:0}:{scaleX:0}} transition={{duration:profile.style==="pixel"?.24:profile.style==="cinematic"?.85:.55,delay:Math.min(i*.085,.42),ease:profile.style==="pixel"?"linear":[.22,1,.36,1]}}/>}{connected&&!active&&tab==="selection"&&pair.length!==2&&<span className="absolute right-2 top-2 rounded-full bg-[#ffffff]/90 px-1.5 text-[11px] text-[#79a900]" aria-label="Connected project">✦</span>}{pair.includes(t.project)&&<span className="pe-pair-label absolute left-2 top-2 px-2 py-1 text-[10px]">{getProject(t.project)?.title}</span>}{(t.video||t.watch?.includes("youtube.com"))&&<span className="absolute inset-0 flex items-center justify-center text-2xl text-white">▶</span>}{isMedia&&<span className="pe-artwork-caption"><span className="pe-artwork-number">{String(i+1).padStart(2,"0")}</span><span className="pe-artwork-name">{t.label}</span><span aria-hidden="true" className="pe-artwork-arrow">↗</span></span>}</div></motion.button>;})}</AnimatePresence>
