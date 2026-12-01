@@ -13,7 +13,7 @@ import ProjectMedia,{hasVisual} from "./project-media";
 import {candidatesFor,suggestConcepts,interpretExploration,compositionProfile} from "./canvas-engine.mjs";
 import "./portfolio-editorial.css";
 import {workLinks} from "./portfolio-links";
-type Tile={id:string;project:string;src?:string;video?:string;watch?:string;label:string;kind:"image"|"video"|"text"|"evidence";fact?:string;tags?:string;meaning?:string;visualCaption?:string;approved?:boolean};
+type Tile={id:string;project:string;src?:string;video?:string;watch?:string;label:string;kind:"image"|"video"|"text"|"evidence";fact?:string;tags?:string;meaning?:string;visualCaption?:string;approved?:boolean;proofSummary?:string};
 const accent="#79a900";
 const evidenceTitles:Record<string,string>={designxdm:"100,000+ GPT conversations",unblank:"35 students · 11 teams",eldernight:"Playable game prototypes",flightfee:"Featured on Popbitch",lynk:"01 · 02 · 03 production photography",colab:"Three concepts adopted",geely:"Six documentaries",reports:"Two global reports",field:"Music & film credits",showreel:"Production showreel",research:"Adaptive interface prototype"};
 const soft="text-xs text-[#666d63] hover:text-[#416000] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]";
@@ -147,6 +147,28 @@ function tilesFor(p:Project,available:string[]):Tile[]{
  const reviewed=Object.values(gallery).flat().map(t=>contextualizeVisual(t,visualIndex)).filter(t=>t.approved&&t.project===p.id); const visuals=Array.from(new Map([...asset,...(gallery[p.id]||[]).map(t=>{const c=contextualizeVisual(t,visualIndex);return p.id==="visualarchive"||c.approved?c:t}),...(p.id==="visualarchive"?[]:reviewed)].filter(t=>!t.approved||p.id==="visualarchive"||t.project===p.id).map(t=>[t.id,t])).values());
  return [...uniqueVisuals(visuals).map(t=>{const original=p.id==="designxdm"?(gallery.designxdm||[]).find(v=>v.id===t.id):undefined;return original?{...t,label:original.label,fact:original.fact,meaning:undefined,tags:[original.tags,t.tags].filter(Boolean).join(" ")}:t}),{id:p.id+"-text",project:p.id,label:p.headline,kind:"text"},{id:p.id+"-evidence",project:p.id,label:evidenceTitles[p.id]||p.headline,kind:"evidence",fact:p.id+".evidence"},...extra];
 }
+// Leadership is a responsibility, not a visual genre. Pair documented decisions and outcomes with their project artefacts.
+function leadershipEvidence(available:string[]):Tile[]{
+ const picks:Array<{fact:string;summary:string;visual?:string;caption?:string}>=[
+  {fact:"lynk.production",summary:"Directed and commissioned photography, film, digital and launch content.",visual:"lynk-guidelines-03",caption:"Lynk & Co · creative direction and brand standards"},
+  {fact:"colab.universities",summary:"Led three global innovation programmes across 20 universities.",visual:"archive-e83b3cea",caption:"Co:lab · international innovation programme"},
+  {fact:"geely.brandfilm",summary:"Creative Director for the Geely brand video.",visual:"geely-brand-film",caption:"Geely · brand film creative direction"},
+  {fact:"colab.adoption",summary:"Ten concepts advanced to development; three adopted in company products."},
+  {fact:"lynk.agencyworkflow",summary:"Coordinated creative work with agencies, designers and production suppliers."},
+  {fact:"lynk.photography",summary:"Led the photography programme for the 01, 02 and 03.",visual:"featured-842JPG",caption:"Lynk & Co · production photography programme"},
+  {fact:"designxdm.adoption",summary:"Built a creative AI venture whose MVP reached 200 users.",visual:"designxdm-gpt-builder",caption:"DesignXDM · visual ideation product"},
+  {fact:"unblank.workshops",summary:"Designed and delivered ten workshops reaching over 1,000 participants.",visual:"u4",caption:"Creative AI · workshop delivery"},
+  {fact:"geely.identity",summary:"Coordinated teams and suppliers on global visual identity and creative assets."}
+ ];
+ return picks.flatMap(({fact,summary,visual,caption})=>{
+  const f=getFact(fact);if(!f)return [];
+  const p=getProject(f.project);if(!p)return [];
+  const proof:Tile={id:fact,project:f.project,kind:"evidence",label:f.label||p.title,fact,proofSummary:summary};
+  const artefact=visual?(gallery[f.project]||[]).find(t=>t.id===visual):undefined;
+  if(!artefact||(!artefact.src&&!artefact.video))return [proof];
+  return [proof,{...artefact,label:caption||artefact.label,fact:artefact.fact||fact,meaning:undefined}];
+ });
+}
 function TileContent({tile,p}:{tile:Tile;p:Project}){
  const [failed,setFailed]=useState(false);
  const reduced=useReducedMotion();
@@ -157,6 +179,7 @@ function TileContent({tile,p}:{tile:Tile;p:Project}){
  return <div className={"pe-fragment "+(tile.kind==="evidence"?"pe-proof":"pe-note")}>
   <span className="pe-kicker">{p.title}</span>
   {metric?<><motion.span className="pe-metric" initial={reduced?false:{opacity:0,y:10}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.45,delay:reduced?0:.12}}>{metric[1]}</motion.span><span className="pe-metric-label">{metric[2]}</span></>:<span className="pe-fragment-title">{label}</span>}
+  {tile.proofSummary&&<span className="pr-3 text-xs leading-snug text-[#41483b]">{tile.proofSummary}</span>}
   <span className="pe-fragment-arrow" aria-hidden="true">↗</span>
  </div>;
 }
@@ -219,8 +242,12 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const photoIntent=/\b(photography|photoshoots?|photo shoots?|photo production|car photography|catalogues?|catalogs?|automotive exhibitions?|production shoot)\b/i.test(latestIntent)&&! /\b(exclude|without|not|geely|documentary|field recordings)\b/i.test(latestIntent);
  const ranked=/\b(generative ai|agentic ai|creative ai|visual ideation)\b/i.test(latestIntent)?Array.from(new Set(["designxdm",...baseRanked])):brandMaterialsIntent?Array.from(new Set(["lynk",...baseRanked])):photoIntent?Array.from(new Set(["lynk",...baseRanked])):geelyFilmIntent?Array.from(new Set(["geely",...baseRanked])):supplierIntent?Array.from(new Set(["lynk","bloodhound","colab",...baseRanked])):bloodIntent?Array.from(new Set(["bloodhound",...baseRanked,"lynk","colab"])):documentaryIntent?Array.from(new Set(["field","geely",...baseRanked])):mobilityIntent?Array.from(new Set(["micro04","lynk","colab",...baseRanked])):gamingIntent?Array.from(new Set(["eldernight","flightfee",...baseRanked])):designIntent?["lynk","micro04","colab","designxdm","research"]:baseRanked;
  const appIntent=/\b(apps?|applications?|digital products?|app design|mobile apps?)\b/i.test(latestIntent)&&!/\b(exclude|without|not)\b/i.test(latestIntent);
- const theme=themeFor(latestIntent);
+ const leadershipIntent=/^\s*(?:(?:senior\s+)?creative\s+leadership|leadership|creative director|creative direction|explore my experience)[.?!]?\s*$/i.test(latestIntent);
+ const exactGuide=recruiterPrompts.some(p=>p.query.toLowerCase()===latestIntent.trim().toLowerCase());
+ const theme=themeFor(leadershipIntent?"creative leadership":/^cross-functional collaboration$/i.test(latestIntent)?"Agency and supplier management":latestIntent);
  const thematicBoard=theme&&!focus&&!pair.length&&!explorationAnchor?theme:null;
+ const leadershipBoard=leadershipIntent&&!focus&&!pair.length&&!explorationAnchor;
+ const strictGuide=!!thematicBoard&&exactGuide&&thematicBoard.id!=="creative-role";
  const priority=pair.length===2?[...pair,...suggestConcepts(pair)]:focus?[focus,...suggestConcepts([focus])]:thematicBoard?[...thematicBoard.projects,...ranked.filter(id=>!thematicBoard.projects.includes(id))]:ranked;
  const pairCandidates=pair.length===2?candidatesFor(pair):[];
  const pairConnection=pairCandidates.find(c=>c.key===pairKey)||pairCandidates[0];
@@ -283,7 +310,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
   if(proof)focusedSelection.push(proof);
   focusedSelection.push(...orderedMedia.slice(gamingFocus?2:3),...focusedProof.filter(t=>t.id!==proof?.id),...focusedTiles.filter(t=>t.kind==="text"));
  }
- const profile=compositionProfile(latestIntent,pair.length===2?pair:focus?[focus]:primaryIds,!!focus||pair.length===2);
+ const profile=leadershipBoard?{style:"editorial",limit:6}:compositionProfile(latestIntent,pair.length===2?pair:focus?[focus]:primaryIds,!!focus||pair.length===2);
  const limit=fit.width>=850?profile.limit:fit.width>=480?5:4;
  const uniqueFocused=Array.from(new Map(focusedSelection.map(t=>[t.id,t])).values());
  const connectedTiles:Tile[]=[];
@@ -328,7 +355,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const appTiles=appIntent&&!focus&&!pair.length&&!explorationAnchor?Array.from(new Map([...(gallery.urbanx||[]).filter(t=>["urbanx-03","urbanx-05","urbanx-07"].includes(t.id)),...themedTiles.filter(t=>t.project!=="urbanx"),...(gallery.urbanx||[])].map(t=>[t.id,t])).values()):[];
  const rankedPoolForComposition=appTiles.length?appTiles:thematicBoard?themedTiles:pair.length===2?connectedTiles:focus?uniqueFocused:contextualTiles.length?contextualTiles:moreEvidence?expandedTiles:minimal;
  // Avoid filling every cell simply because another fragment exists. Keep deliberate anchors and distinct evidence.
- const classified=(!focus&&!pair.length&&!explorationAnchor&&thematicBoard?.id!=="visualarchive")?rankClassified(gallery.visualarchive||[],visualIndex,thematicBoard?.id||null,latestIntent,recentVisuals):[];
+ const classified=(!leadershipBoard&&!strictGuide&&!focus&&!pair.length&&!explorationAnchor&&thematicBoard?.id!=="visualarchive")?rankClassified(gallery.visualarchive||[],visualIndex,thematicBoard?.id||null,latestIntent,recentVisuals):[];
  // Only confident image-level matches can join the curated board; never infer project credit.
  const candidatePool=classified.length?Array.from(new Map([...rankedPoolForComposition.slice(0,1),...classified,...rankedPoolForComposition.slice(1)].map(t=>[t.id,t])).values()):rankedPoolForComposition;
  const allowDirect=!focus&&!pair.length&&!explorationAnchor&&!thematicBoard&&!appIntent;
@@ -336,7 +363,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const kalahariFallback=allowDirect&&!literalMatches.length&&/^\s*kalahari(?: desert)?\s*$/i.test(latestIntent)?directImageMatches("desert"):[];
  const directMatches=literalMatches.length?literalMatches:kalahariFallback;
  const uniquePool=uniqueVisuals(candidatePool,selected);
- const poolForComposition=(!focus&&!pair.length&&!explorationAnchor)?diversifyBoard(uniquePool,recentVisuals,latestIntent):uniquePool;
+ const poolForComposition=(!strictGuide&&!focus&&!pair.length&&!explorationAnchor)?diversifyBoard(uniquePool,recentVisuals,latestIntent):uniquePool;
  const concise:Tile[]=[];
  const counts=new Map<string,number>();
  for(const t of poolForComposition){
@@ -350,7 +377,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  }
  const documentPrefix=/\bpackaging\b/i.test(latestIntent)?"lynk-packaging-":/\b(studio photography|shooting guidelines|lighting)\b/i.test(latestIntent)?"lynk-studio-":selected?.startsWith("lynk-packaging-")?"lynk-packaging-":selected?.startsWith("lynk-studio-")?"lynk-studio-":null;
  const rawBoard=focus==="designxdm"?(moreEvidence?uniqueFocused:[...uniqueFocused.filter(t=>t.kind==="image"||t.kind==="video"),...uniqueFocused.filter(t=>t.fact==="designxdm.gpt"||t.fact==="designxdm.adoption").filter(t=>t.kind==="evidence")]):focus==="micro04"?(moreEvidence?uniqueFocused:uniqueFocused.filter(t=>t.kind==="image"||t.kind==="video")):thematicBoard?.id==="visualarchive"?poolForComposition:appTiles.length?(moreEvidence?poolForComposition:concise):thematicBoard?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence&&documentPrefix&&!pair.length?Array.from(new Map([...poolForComposition.filter(t=>t.id.startsWith(documentPrefix)),...(gallery.lynk||[]).filter(t=>t.id.startsWith(documentPrefix)),...poolForComposition.filter(t=>t.fact===(documentPrefix==="lynk-studio-"?"lynk.studio":"lynk.packaging")&&!t.src)].map(t=>[t.id,t])).values()):themedTiles.length?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
- const all=uniqueVisuals(directMatches.length?(moreEvidence?directMatches:directMatches.slice(0,limit)):rawBoard,selected);
+ const leadershipTiles=leadershipBoard?leadershipEvidence(availableImages):[];
+ const all=uniqueVisuals(leadershipBoard?(moreEvidence?leadershipTiles:leadershipTiles.slice(0,limit)):directMatches.length?(moreEvidence?directMatches:directMatches.slice(0,limit)):rawBoard,selected);
  const mediaWorks=all.filter(t=>!!(t.src||t.video));
  const viewerIndex=mediaWorks.findIndex(t=>t.id===viewerId);
  const viewerWork=viewerIndex>=0?mediaWorks[viewerIndex]:undefined;
@@ -440,6 +468,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const spanFor=(t:Tile,i:number)=>{
   const media=t.kind==="image"||t.kind==="video";
   if(columns<=2)return 1;
+  if(leadershipBoard)return columns===6?3:columns===4?2:1;
   if(columns===6){
    if(moreEvidence)return i===0&&media?3:2;
    if(pair.length===2)return i<2?3:2;
@@ -465,10 +494,10 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const weights=Array.from({length:rows},(_,r)=>pair.length===2?1:profile.style==="cinematic"&&r===0?1.7:profile.style==="editorial"&&r===0?1.25:profile.style==="lab"&&r===0?1.35:1);
  const weightSum=weights.reduce((a,b)=>a+b,0);
  const gap=profile.style==="pixel"?8:profile.style==="research"?20:16;
- const baseHeight=fit.height>100&&isCompact?Math.max(125,Math.min(310,Math.floor((fit.height-24-(rows-1)*gap)/weightSum))):180;
+ const baseHeight=leadershipBoard?Math.max(150,Math.min(235,Math.floor((fit.height-24-(rows-1)*gap)/Math.max(1,weightSum)))):fit.height>100&&isCompact?Math.max(125,Math.min(310,Math.floor((fit.height-24-(rows-1)*gap)/weightSum))):180;
  const heightFor=(i:number)=>Math.round(baseHeight*(isCompact?weights[rowFor[i]]||1:1));
- const exhibitionTitle=pair.length===2?(connection?.label||"Connected work"):focus?getProject(focus)?.title||latestIntent:kalahariFallback.length?"Related desert imagery":thematicBoard?.label||(latestIntent.length<=70?latestIntent:"Selected work");
- const exhibitionKind=pair.length===2?"Creative connection":profile.style==="cinematic"?"Visual storytelling":profile.style==="editorial"?"Design systems":profile.style==="lab"?"Creative technology":profile.style==="pixel"?"Interactive experiments":profile.style==="workshop"?"Learning through making":profile.style==="research"?"Research & discovery":"Adaptive exhibition";
+ const exhibitionTitle=leadershipBoard?"Creative leadership · From direction to delivery":pair.length===2?(connection?.label||"Connected work"):focus?getProject(focus)?.title||latestIntent:kalahariFallback.length?"Related desert imagery":thematicBoard?.label||(latestIntent.length<=70?latestIntent:"Selected work");
+ const exhibitionKind=leadershipBoard?"Leadership & impact":pair.length===2?"Creative connection":profile.style==="cinematic"?"Visual storytelling":profile.style==="editorial"?"Design systems":profile.style==="lab"?"Creative technology":profile.style==="pixel"?"Interactive experiments":profile.style==="workshop"?"Learning through making":profile.style==="research"?"Research & discovery":"Adaptive exhibition";
  return <div className={"pe-root "+(brief?"pe-curated pe-"+profile.style+" ":"")+"flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#ffffff] text-[#171b16]"} style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
  {resumeGame&&<ResumeGame onClose={closeResumeGame}/>}
  <div className="flex min-h-0 flex-1 flex-col">
