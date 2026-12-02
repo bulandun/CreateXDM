@@ -264,7 +264,7 @@ function MiniBrendan({query,projectId,choice,noMatch,suspended,quiet}:{query:str
  const reaction=brendanReaction(query,projectId,noMatch,choice,extra);
  const message=goodbye?"Fine. I'll leave you alone. 🙄":reaction.line;
  const eventKey=query+"|"+projectId+"|"+choice+"|"+extra;
- useEffect(()=>{try{setEnabled(window.localStorage.getItem("createxdm-mini-brendan")!=="off");}catch{setEnabled(true);}},[]);
+ useEffect(()=>{try{setEnabled(window.localStorage.getItem("createxdm-mini-brendan")==="on");}catch{setEnabled(false);}},[]);
  useEffect(()=>()=>{if(goodbyeTimer.current!==null)window.clearTimeout(goodbyeTimer.current);},[]);
  useEffect(()=>{
   setBubble(false);
@@ -298,7 +298,7 @@ function MiniBrendan({query,projectId,choice,noMatch,suspended,quiet}:{query:str
  </button>}
  <button type="button" role="switch" aria-label="Mini Brendan" aria-checked={enabled&&!goodbye} disabled={goodbye} onClick={()=>enabled?turnOff():save(true)} className="flex min-h-[24px] max-w-[112px] items-center justify-center gap-1.5 rounded-sm text-center text-[10px] leading-tight text-[#666d63] underline-offset-2 hover:text-[#416000] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#416000] sm:max-w-[142px]">
  <span aria-hidden="true" className="relative inline-block h-3.5 w-6 shrink-0 rounded-full border" style={{backgroundColor:enabled&&!goodbye?"#c7fa42":"#e2e6de",borderColor:enabled&&!goodbye?"#79a900":"#c3c9be"}}><span className="absolute left-[2px] top-[2px] h-2 w-2 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none" style={{transform:enabled&&!goodbye?"translateX(10px)":"translateX(0)"}}/></span>
- <span>{enabled?"Turn off annoying Brendan":"Bring Brendan back"}</span>
+ <span>{enabled?"Turn off annoying Brendan":"Turn on Mini Brendan"}</span>
  </button>
  </div>
  {enabled&&<><div className="min-w-0 flex-1" aria-live="polite" aria-atomic="true"><AnimatePresence initial={false} mode="wait">{talking&&<motion.div key={message} initial={reducedMotion?false:{opacity:0,x:-7,y:3}} animate={{opacity:1,x:0,y:0}} exit={{opacity:0,y:2}} transition={{duration:reducedMotion?0:.18}} className="relative w-fit max-w-[530px] rounded-xl border border-[#dce8cd] bg-[#f4f8ed] px-3 py-2 sm:px-4">
