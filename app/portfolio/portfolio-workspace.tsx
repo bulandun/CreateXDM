@@ -293,10 +293,6 @@ function MiniBrendan({query,projectId,choice,noMatch,suspended,quiet}:{query:str
   <motion.span aria-hidden="true" className="absolute inset-0 rounded-full border-2 border-[#a3d744]" animate={reducedMotion||!talking?{opacity:0,scale:1}:{opacity:[.6,0],scale:[1,1.18]}} transition={{duration:1.1,repeat:reducedMotion||!talking?0:2}}/>
   <motion.span key={eventKey+"|"+goodbye} aria-hidden="true" initial={reducedMotion?false:{y:4,rotate:-4,opacity:.8}} animate={reducedMotion?{y:0,rotate:0,opacity:1}:{y:goodbye?[0,3,0]:hop,rotate:goodbye?[0,-8,8,0]:rotation,opacity:1}} whileHover={reducedMotion?undefined:{y:-4,rotate:6}} transition={{duration:.65,ease:"easeInOut"}} className="relative block h-[66px] w-[55px] overflow-hidden sm:h-[85px] sm:w-[70px]" style={{clipPath:"ellipse(48% 49% at 50% 50%)",filter:"saturate(.9) contrast(1.06)"}}>
    <Image src="/portfolio/IMG_4915.JPG" alt="" width={120} height={145} unoptimized draggable={false} style={{position:"absolute",maxWidth:"none",width:"169.49%",height:"121.95%",left:"-40.68%",top:"-1.83%",objectFit:"fill"}}/>
-   {/* A small, local photo deformation makes a talking-puppet effect without audio or extra assets. */}
-   <motion.span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{clipPath:"ellipse(34% 19% at 50% 77%)",transformOrigin:"50% 63%"}} animate={speaking&&!reducedMotion?{scaleY:[1,1.1,1.02,1.16,1.04,1.12,1],y:[0,1,0,1.5,0,.7,0]}:{scaleY:1,y:0}} transition={speaking&&!reducedMotion?{duration:.69,repeat:Infinity,ease:"easeInOut"}:{duration:0}}>
-    <Image src="/portfolio/IMG_4915.JPG" alt="" width={120} height={145} unoptimized draggable={false} style={{position:"absolute",maxWidth:"none",width:"169.49%",height:"121.95%",left:"-40.68%",top:"-1.83%",objectFit:"fill"}}/>
-   </motion.span>
   </motion.span>
   <motion.span aria-hidden="true" className="absolute -right-1 top-0 rounded-full border border-white bg-[#c7fa42] px-1.5 py-0.5 text-[10px] font-bold text-[#171b16]" key={eventKey} initial={reducedMotion?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>{reaction.mood==="excited"?"!":reaction.mood==="proud"?"★":reaction.mood==="cheeky"?"☺":"?"}</motion.span>
  </button>}
@@ -308,7 +304,9 @@ function MiniBrendan({query,projectId,choice,noMatch,suspended,quiet}:{query:str
  {enabled&&<><div className="min-w-0 flex-1" aria-live="polite" aria-atomic="true"><AnimatePresence initial={false} mode="wait">{talking&&<motion.div key={message} initial={reducedMotion?false:{opacity:0,x:-7,y:3}} animate={{opacity:1,x:0,y:0}} exit={{opacity:0,y:2}} transition={{duration:reducedMotion?0:.18}} className="relative w-fit max-w-[530px] rounded-xl border border-[#dce8cd] bg-[#f4f8ed] px-3 py-2 sm:px-4">
  <span aria-hidden="true" className="absolute -left-[5px] top-5 h-2 w-2 rotate-45 border-b border-l border-[#dce8cd] bg-[#f4f8ed]"/>
  {!goodbye&&<div className="mb-0.5 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wider text-[#416000]"><span className="h-1.5 w-1.5 rounded-full bg-[#79a900]"/>Mini Brendan · {reaction.tag}</div>}
- <p className="text-[12px] font-medium leading-snug text-[#30372d] sm:text-[14px]">{message}</p>
+ <div className="flex items-end gap-2"><p className="text-[12px] font-medium leading-snug text-[#30372d] sm:text-[14px]">{message}</p>
+ {speaking&&!reducedMotion&&<span aria-hidden="true" className="mb-0.5 inline-flex h-3 shrink-0 items-end gap-[2px]">{[0,1,2].map(i=><motion.span key={i} className="block h-1.5 w-[3px] origin-bottom rounded-full bg-[#79a900]" animate={{scaleY:[.5,1.35,.5]}} transition={{duration:.65,delay:i*.12,repeat:Infinity,ease:"easeInOut"}}/>)}</span>}
+ </div>
  </motion.div>}</AnimatePresence>{!talking&&!quiet&&<button type="button" onClick={talk} className="text-left text-[11px] text-[#697064] hover:text-[#416000]">Need more convincing? ↗</button>}</div>
  </>}
  </aside>;
