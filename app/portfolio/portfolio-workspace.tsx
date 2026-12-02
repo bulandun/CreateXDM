@@ -223,48 +223,77 @@ function TileContent({tile,p}:{tile:Tile;p:Project}){
 }
 const defaultIds=["designxdm","unblank","eldernight","flightfee","micro04","showreel","lynk","colab","field","geely","reports","research"];
 
-// A small, optional photo-based guide. All dialogue is local and grounded in portfolio projects.
-function miniBrendanLine(query:string,projectId:string|null,noMatch:boolean){
- if(noMatch)return "I couldn't find a direct match. Try another angle.";
- if(projectId==="designxdm")return "I built DesignXDM to make creative thinking a little more adventurous.";
- if(projectId==="lynk")return "That was quite an adventure: building Lynk & Co in China.";
- if(projectId==="geely")return "From car design to documentaries — never a dull day.";
- if(projectId==="unblank")return "Getting people to make things is one of my favourite parts.";
- if(projectId==="urbanx")return "Urban X is a good example of brand thinking becoming an app.";
- if(projectId==="eldernight"||projectId==="flightfee")return "Yes, I make games too. Occupational hazard.";
- if(projectId==="micro04")return "Small vehicles, big ideas.";
- if(!query.trim())return "Hello! Ask me about my work, or try playing my portfolio.";
- if(/\b(kalahari|bloodhound|land speed)\b/i.test(query))return "Bloodhound took me all the way to the Kalahari.";
- if(/\b(leadership|brand|creative director)\b/i.test(query))return "My Lynk & Co and Geely work is a good place to start.";
- if(/\b(ai|artificial intelligence|generative|designxdm)\b/i.test(query))return "I went from using creative AI to building my own platform.";
- if(/\b(education|teaching|workshops?|students?|learning)\b/i.test(query))return "I love seeing what students come up with when they make things.";
- if(/\b(game|games|gaming|arcade|recruiter)\b/i.test(query))return "You can also try hiring me in the arcade game. Good luck!";
- if(/\b(apps?|interactive|interface|technology|coding)\b/i.test(query))return "Try exploring Urban X, DesignXDM or my interactive experiments.";
- return "Click an image to get the story behind it.";
+// The optional guide celebrates actual portfolio evidence, without generating new claims.
+type BrendanReaction={line:string;mood:"proud"|"excited"|"cheeky"|"curious";tag:string};
+const brendanReactions:Record<string,BrendanReaction[]>={
+ designxdm:[{line:"100,000+ GPT conversations, and I built the platform myself. Not bad, eh?",mood:"proud",tag:"Creative AI"},{line:"From an idea to a working AI product. I don't just talk about innovation!",mood:"excited",tag:"Founder mindset"}],
+ lynk:[{line:"A new global car brand, years in China, and a founding brand team. Go on, put me on the shortlist.",mood:"proud",tag:"Brand leadership"},{line:"I worked across photography, brand guidelines and launches. Quite a few hats, actually.",mood:"cheeky",tag:"Creative delivery"}],
+ geely:[{line:"Six documentaries across China and a brand film. I like a complicated story.",mood:"proud",tag:"Storytelling"},{line:"Technical subjects, human stories. That's rather my thing.",mood:"excited",tag:"Creative direction"}],
+ unblank:[{line:"Ten workshops and over 1,000 participants. Creative ideas are even better when shared.",mood:"proud",tag:"Education & engagement"},{line:"Give me a room of curious people and a creative challenge. I'm in my element.",mood:"excited",tag:"Facilitation"}],
+ urbanx:[{line:"An app! See? I can do more than make things look pretty.",mood:"cheeky",tag:"Digital product"}],
+ eldernight:[{line:"I make games too. Apparently I don't know when to stop creating.",mood:"excited",tag:"Creative coding"}],
+ flightfee:[{line:"A little game that made it onto Popbitch. That's one way to get noticed.",mood:"cheeky",tag:"Interactive storytelling"}],
+ micro04:[{line:"Sustainable mobility beyond the car. I like pushing a brief a little further.",mood:"proud",tag:"Innovation"}],
+ bloodhound:[{line:"Creative work took me to the Kalahari with Bloodhound. That's dedication!",mood:"excited",tag:"Engineering storytelling"}],
+ reports:[{line:"Two global sustainability reports. Yes, I can make the complicated stuff understandable too.",mood:"proud",tag:"Technical communication"}],
+ colab:[{line:"Brand collaborations, creative experimentation and new possibilities. My kind of work.",mood:"excited",tag:"Collaboration"}],
+ research:[{line:"I even research the future of creative interfaces. Always asking what comes next.",mood:"proud",tag:"Research & innovation"}],
+ showreel:[{line:"Moving images, real stories, lots of production experience. Have a look!",mood:"excited",tag:"Production"}],
+ field:[{line:"I'm quite at home telling stories across cultures and formats.",mood:"proud",tag:"Cultural storytelling"}]
+};
+function brendanReaction(query:string,projectId:string|null,noMatch:boolean,choice:string,extra:number):BrendanReaction{
+ if(noMatch)return {line:"I won't pretend I've done everything. Try a different angle and I'll show you what I can actually do.",mood:"curious",tag:"A little honesty"};
+ if(projectId==="visualarchive")return {line:"A little piece of my visual archive. Explore another project for the full story.",mood:"curious",tag:"Visual archive"};
+ let id=projectId||"";
+ if(!id){if(/\\b(kalahari|bloodhound|land speed)\\b/i.test(query))id="bloodhound";
+ else if(/\\b(leadership|brand|creative director)\\b/i.test(query))id="lynk";
+ else if(/\\b(ai|artificial intelligence|generative|designxdm)\\b/i.test(query))id="designxdm";
+ else if(/\\b(education|teaching|workshops?|students?|learning)\\b/i.test(query))id="unblank";
+ else if(/\\b(game|games|gaming|arcade|recruiter)\\b/i.test(query))id="eldernight";
+ else if(/\\b(apps?|urban x)\\b/i.test(query))id="urbanx";}
+ const options=brendanReactions[id];
+ if(options){const index=(Array.from(choice).reduce((n,ch)=>n+ch.charCodeAt(0),0)+extra)%options.length;return options[index];}
+ if(!query.trim())return {line:"Hello! I'm Brendan's very enthusiastic little advocate. Ask me what makes him worth hiring.",mood:"cheeky",tag:"Unashamed self-promotion"};
+ if(extra%2)return {line:"Go on, ask me another question. I rather enjoy making my case.",mood:"cheeky",tag:"Still curious?"};
+ return {line:"Pick an image. I'll help make the case for why this work matters.",mood:"curious",tag:"Explore the evidence"};
 }
-function MiniBrendan({query,projectId,noMatch,suspended,quiet}:{query:string;projectId:string|null;noMatch:boolean;suspended:boolean;quiet:boolean}){
+function MiniBrendan({query,projectId,choice,noMatch,suspended,quiet}:{query:string;projectId:string|null;choice:string;noMatch:boolean;suspended:boolean;quiet:boolean}){
  const [enabled,setEnabled]=useState<boolean|null>(null);
- const [bubble,setBubble]=useState(false);
- const reducedMotion=useReducedMotion();
- const message=miniBrendanLine(query,projectId,noMatch);
+ const [bubble,setBubble]=useState(false),[extra,setExtra]=useState(0),[goodbye,setGoodbye]=useState(false);
+ const reducedMotion=useReducedMotion(),goodbyeTimer=useRef<number|null>(null);
+ const reaction=brendanReaction(query,projectId,noMatch,choice,extra);
+ const message=goodbye?"Fine. I'll leave you alone. 🙄":reaction.line;
+ const eventKey=query+"|"+projectId+"|"+choice+"|"+extra;
  useEffect(()=>{try{setEnabled(window.localStorage.getItem("createxdm-mini-brendan")!=="off");}catch{setEnabled(true);}},[]);
+ useEffect(()=>()=>{if(goodbyeTimer.current!==null)window.clearTimeout(goodbyeTimer.current);},[]);
  useEffect(()=>{
   setBubble(false);
-  if(!enabled||suspended||quiet)return;
-  const appear=window.setTimeout(()=>setBubble(true),query?650:1100);
-  const disappear=window.setTimeout(()=>setBubble(false),query?8200:9500);
+  if(!enabled||suspended||quiet||goodbye)return;
+  const appear=window.setTimeout(()=>setBubble(true),query?180:700);
+  const disappear=window.setTimeout(()=>setBubble(false),query?10500:12000);
   return()=>{window.clearTimeout(appear);window.clearTimeout(disappear);};
- },[enabled,suspended,quiet,message,query,projectId]);
- function toggle(next:boolean){setEnabled(next);setBubble(false);try{window.localStorage.setItem("createxdm-mini-brendan",next?"on":"off");}catch{}}
+ },[enabled,suspended,quiet,eventKey,query,goodbye]);
+ function save(next:boolean){setEnabled(next);setBubble(false);try{window.localStorage.setItem("createxdm-mini-brendan",next?"on":"off");}catch{}}
+ function turnOff(){if(goodbye)return;try{window.localStorage.setItem("createxdm-mini-brendan","off");}catch{}setGoodbye(true);setBubble(true);goodbyeTimer.current=window.setTimeout(()=>{setGoodbye(false);save(false);},reducedMotion?400:850);}
+ function talk(){if(goodbye||quiet)return;setExtra(v=>v+1);setBubble(true);}
  if(suspended||enabled===null)return null;
- return <aside aria-label="Mini Brendan, optional portfolio guide" className="relative z-10 flex min-h-[48px] shrink-0 items-center gap-2 border-t border-[#edf0e8] bg-white px-3 py-1 sm:px-6" style={{paddingBottom:"max(4px, env(safe-area-inset-bottom))"}}>
- {enabled?<><button type="button" aria-label={bubble?"Close Brendan's comment":"Ask Mini Brendan for a comment"} aria-expanded={bubble&&!quiet} onClick={()=>setBubble(v=>!v)} className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#eafbbd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]">
-  <motion.span key={message} aria-hidden="true" initial={reducedMotion?false:{y:3,rotate:-5}} animate={{y:0,rotate:0}} whileHover={reducedMotion?undefined:{y:-2,rotate:5}} transition={{type:"spring",stiffness:280,damping:20}} className="relative block h-[37px] w-[31px] overflow-hidden" style={{clipPath:"ellipse(48% 49% at 50% 50%)",filter:"saturate(.88) contrast(1.08)"}}>
+ const talking=(bubble&&!quiet)||goodbye;
+ const rotation=reaction.mood==="excited"?[0,-10,8,-4,0]:reaction.mood==="cheeky"?[0,9,9,0]:reaction.mood==="proud"?[0,-6,4,0]:[0,6,0];
+ const hop=reaction.mood==="excited"?[0,-10,-3,-7,0]:reaction.mood==="proud"?[0,-5,0]:[0,-3,0];
+ return <aside aria-label="Mini Brendan, optional portfolio guide" className={"relative z-10 flex shrink-0 items-center gap-3 border-t border-[#edf0e8] bg-white px-3 sm:px-6 "+(enabled?"min-h-[80px] py-1 sm:min-h-[100px]":"min-h-[30px] py-1")} style={{paddingBottom:"max(4px, env(safe-area-inset-bottom))"}}>
+ {enabled?<><button type="button" aria-label="Ask Mini Brendan for another reason to hire him" aria-expanded={talking} disabled={goodbye||quiet} onClick={talk} className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-[#eafbbd] sm:h-[92px] sm:w-[92px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]">
+  <motion.span aria-hidden="true" className="absolute inset-0 rounded-full border-2 border-[#a3d744]" animate={reducedMotion||!talking?{opacity:0,scale:1}:{opacity:[.6,0],scale:[1,1.18]}} transition={{duration:1.1,repeat:reducedMotion||!talking?0:2}}/>
+  <motion.span key={eventKey+"|"+goodbye} aria-hidden="true" initial={reducedMotion?false:{y:4,rotate:-4,opacity:.8}} animate={reducedMotion?{y:0,rotate:0,opacity:1}:{y:goodbye?[0,3,0]:hop,rotate:goodbye?[0,-8,8,0]:rotation,opacity:1}} whileHover={reducedMotion?undefined:{y:-4,rotate:6}} transition={{duration:.65,ease:"easeInOut"}} className="relative block h-[66px] w-[55px] overflow-hidden sm:h-[85px] sm:w-[70px]" style={{clipPath:"ellipse(48% 49% at 50% 50%)",filter:"saturate(.9) contrast(1.06)"}}>
    <Image src="/portfolio/IMG_4915.JPG" alt="" width={120} height={145} unoptimized draggable={false} style={{position:"absolute",maxWidth:"none",width:"169.49%",height:"121.95%",left:"-40.68%",top:"-1.83%",objectFit:"fill"}}/>
-  </motion.span><span aria-hidden="true" className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-white bg-[#79a900]"/>
+  </motion.span>
+  <motion.span aria-hidden="true" className="absolute -right-1 top-0 rounded-full border border-white bg-[#c7fa42] px-1.5 py-0.5 text-[10px] font-bold text-[#171b16]" key={eventKey} initial={reducedMotion?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>{reaction.mood==="excited"?"!":reaction.mood==="proud"?"★":reaction.mood==="cheeky"?"☺":"?"}</motion.span>
  </button>
- <div className="min-w-0 flex-1" aria-live="polite" aria-atomic="true"><AnimatePresence initial={false}>{bubble&&!quiet&&<motion.p key={message} initial={reducedMotion?false:{opacity:0,y:3}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:reducedMotion?0:.18}} className="w-fit max-w-full rounded-lg bg-[#f2f7e8] px-2.5 py-1.5 text-[11px] leading-snug text-[#30372d] sm:text-xs">{message}</motion.p>}</AnimatePresence></div>
- <button type="button" onClick={()=>toggle(false)} className="max-w-[96px] shrink-0 text-right text-[10px] leading-tight text-[#666d63] underline-offset-2 hover:text-[#416000] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#416000] sm:max-w-none">Turn off annoying Brendan</button></>:<button type="button" onClick={()=>toggle(true)} className="text-[11px] text-[#666d63] underline-offset-2 hover:text-[#416000] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#416000]">Bring Brendan back</button>}
+ <div className="min-w-0 flex-1" aria-live="polite" aria-atomic="true"><AnimatePresence initial={false} mode="wait">{talking&&<motion.div key={message} initial={reducedMotion?false:{opacity:0,x:-7,y:3}} animate={{opacity:1,x:0,y:0}} exit={{opacity:0,y:2}} transition={{duration:reducedMotion?0:.18}} className="relative w-fit max-w-[530px] rounded-xl border border-[#dce8cd] bg-[#f4f8ed] px-3 py-2 sm:px-4">
+ <span aria-hidden="true" className="absolute -left-[5px] top-5 h-2 w-2 rotate-45 border-b border-l border-[#dce8cd] bg-[#f4f8ed]"/>
+ {!goodbye&&<div className="mb-0.5 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wider text-[#416000]"><span className="h-1.5 w-1.5 rounded-full bg-[#79a900]"/>Mini Brendan · {reaction.tag}</div>}
+ <p className="text-[12px] font-medium leading-snug text-[#30372d] sm:text-[14px]">{message}</p>
+ </motion.div>}</AnimatePresence>{!talking&&!quiet&&<button type="button" onClick={talk} className="text-left text-[11px] text-[#697064] hover:text-[#416000]">Need more convincing? ↗</button>}</div>
+ <button type="button" disabled={goodbye} onClick={turnOff} className="max-w-[80px] shrink-0 text-right text-[10px] leading-tight text-[#666d63] underline-offset-2 hover:text-[#416000] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#416000] sm:max-w-none">Turn off annoying Brendan</button></>:<button type="button" onClick={()=>save(true)} className="text-[11px] text-[#666d63] underline-offset-2 hover:text-[#416000] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#416000]">Bring Brendan back</button>}
  </aside>;
 }
 
@@ -706,7 +735,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  </motion.aside>}</AnimatePresence>
  </motion.div>}
  </div>
- <MiniBrendan query={rawIntent} projectId={focus||null} noMatch={noRelevantEvidence} suspended={resumeGame||!!viewerId||expanded} quiet={promptFocused||busy||pairBusy}/>
+ <MiniBrendan query={rawIntent} projectId={tile?.project||focus||null} choice={selected||focus||""} noMatch={noRelevantEvidence} suspended={resumeGame||!!viewerId||expanded} quiet={promptFocused||busy||pairBusy}/>
  <dialog ref={viewerDialog} className="pe-artwork-dialog" aria-label="Portfolio artwork viewer" onClose={closeViewer} onCancel={e=>{e.preventDefault();closeViewer();}} onKeyDown={e=>{if(e.target instanceof HTMLVideoElement)return;if(e.key==="ArrowLeft"){e.preventDefault();stepViewer(-1);}if(e.key==="ArrowRight"){e.preventDefault();stepViewer(1);}}}>
   {viewerWork&&<div className="pe-artwork-viewer">
    <header className="pe-viewer-header"><span>{getProject(viewerWork.project)?.title} <span className="pe-viewer-index">{String(viewerIndex+1).padStart(2,"0")} / {String(mediaWorks.length).padStart(2,"0")}</span></span><button type="button" onClick={closeViewer} aria-label="Close artwork viewer" className="pe-viewer-close" autoFocus>Close ×</button></header>
