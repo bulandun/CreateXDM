@@ -245,12 +245,12 @@ function brendanReaction(query:string,projectId:string|null,noMatch:boolean,choi
  if(noMatch)return {line:"I won't pretend I've done everything. Try a different angle and I'll show you what I can actually do.",mood:"curious",tag:"A little honesty"};
  if(projectId==="visualarchive")return {line:"A little piece of my visual archive. Explore another project for the full story.",mood:"curious",tag:"Visual archive"};
  let id=projectId||"";
- if(!id){if(/\\b(kalahari|bloodhound|land speed)\\b/i.test(query))id="bloodhound";
- else if(/\\b(leadership|brand|creative director)\\b/i.test(query))id="lynk";
- else if(/\\b(ai|artificial intelligence|generative|designxdm)\\b/i.test(query))id="designxdm";
- else if(/\\b(education|teaching|workshops?|students?|learning)\\b/i.test(query))id="unblank";
- else if(/\\b(game|games|gaming|arcade|recruiter)\\b/i.test(query))id="eldernight";
- else if(/\\b(apps?|urban x)\\b/i.test(query))id="urbanx";}
+ if(!id){if(/\b(kalahari|bloodhound|land speed)\b/i.test(query))id="bloodhound";
+ else if(/\b(leadership|brand|creative director)\b/i.test(query))id="lynk";
+ else if(/\b(ai|artificial intelligence|generative|designxdm)\b/i.test(query))id="designxdm";
+ else if(/\b(education|teaching|workshops?|students?|learning)\b/i.test(query))id="unblank";
+ else if(/\b(game|games|gaming|arcade|recruiter)\b/i.test(query))id="eldernight";
+ else if(/\b(apps?|urban x)\b/i.test(query))id="urbanx";}
  const options=brendanReactions[id];
  if(options){const index=(Array.from(choice).reduce((n,ch)=>n+ch.charCodeAt(0),0)+extra)%options.length;return options[index];}
  if(!query.trim())return {line:"Hello! I'm Brendan's very enthusiastic little advocate. Ask me what makes him worth hiring.",mood:"cheeky",tag:"Unashamed self-promotion"};
