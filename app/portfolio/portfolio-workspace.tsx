@@ -259,7 +259,7 @@ function brendanReaction(query:string,projectId:string|null,noMatch:boolean,choi
 }
 function MiniBrendan({query,projectId,choice,noMatch,suspended,quiet}:{query:string;projectId:string|null;choice:string;noMatch:boolean;suspended:boolean;quiet:boolean}){
  const [enabled,setEnabled]=useState<boolean|null>(null);
- const [bubble,setBubble]=useState(false),[extra,setExtra]=useState(0),[goodbye,setGoodbye]=useState(false);
+ const [bubble,setBubble]=useState(false),[extra,setExtra]=useState(0),[goodbye,setGoodbye]=useState(false),[speaking,setSpeaking]=useState(false);
  const reducedMotion=useReducedMotion(),goodbyeTimer=useRef<number|null>(null);
  const reaction=brendanReaction(query,projectId,noMatch,choice,extra);
  const message=goodbye?"Fine. I'll leave you alone. 🙄":reaction.line;
@@ -273,6 +273,13 @@ function MiniBrendan({query,projectId,choice,noMatch,suspended,quiet}:{query:str
   const disappear=window.setTimeout(()=>setBubble(false),query?10500:12000);
   return()=>{window.clearTimeout(appear);window.clearTimeout(disappear);};
  },[enabled,suspended,quiet,eventKey,query,goodbye]);
+ useEffect(()=>{
+  setSpeaking(false);
+  if(!enabled||suspended||reducedMotion||(!(bubble&&!quiet)&&!goodbye))return;
+  setSpeaking(true);
+  const timer=window.setTimeout(()=>setSpeaking(false),goodbye?650:Math.min(6200,Math.max(1000,message.trim().split(/\s+/).length*230)));
+  return()=>window.clearTimeout(timer);
+ },[enabled,suspended,reducedMotion,bubble,quiet,goodbye,message,eventKey]);
  function save(next:boolean){setEnabled(next);setBubble(false);try{window.localStorage.setItem("createxdm-mini-brendan",next?"on":"off");}catch{}}
  function turnOff(){if(goodbye)return;try{window.localStorage.setItem("createxdm-mini-brendan","off");}catch{}setGoodbye(true);setBubble(true);goodbyeTimer.current=window.setTimeout(()=>{setGoodbye(false);save(false);},reducedMotion?400:850);}
  function talk(){if(goodbye||quiet)return;setExtra(v=>v+1);setBubble(true);}
@@ -281,19 +288,29 @@ function MiniBrendan({query,projectId,choice,noMatch,suspended,quiet}:{query:str
  const rotation=reaction.mood==="excited"?[0,-10,8,-4,0]:reaction.mood==="cheeky"?[0,9,9,0]:reaction.mood==="proud"?[0,-6,4,0]:[0,6,0];
  const hop=reaction.mood==="excited"?[0,-10,-3,-7,0]:reaction.mood==="proud"?[0,-5,0]:[0,-3,0];
  return <aside aria-label="Mini Brendan, optional portfolio guide" className={"relative z-10 flex shrink-0 items-center gap-3 border-t border-[#edf0e8] bg-white px-3 sm:px-6 "+(enabled?"min-h-[80px] py-1 sm:min-h-[100px]":"min-h-[30px] py-1")} style={{paddingBottom:"max(4px, env(safe-area-inset-bottom))"}}>
- {enabled?<><button type="button" aria-label="Ask Mini Brendan for another reason to hire him" aria-expanded={talking} disabled={goodbye||quiet} onClick={talk} className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-[#eafbbd] sm:h-[92px] sm:w-[92px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]">
+ <div className="flex shrink-0 flex-col items-center gap-1">
+ {enabled&&<button type="button" aria-label="Ask Mini Brendan for another reason to hire him" aria-expanded={talking} disabled={goodbye||quiet} onClick={talk} className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full bg-[#eafbbd] sm:h-[92px] sm:w-[92px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#416000]">
   <motion.span aria-hidden="true" className="absolute inset-0 rounded-full border-2 border-[#a3d744]" animate={reducedMotion||!talking?{opacity:0,scale:1}:{opacity:[.6,0],scale:[1,1.18]}} transition={{duration:1.1,repeat:reducedMotion||!talking?0:2}}/>
   <motion.span key={eventKey+"|"+goodbye} aria-hidden="true" initial={reducedMotion?false:{y:4,rotate:-4,opacity:.8}} animate={reducedMotion?{y:0,rotate:0,opacity:1}:{y:goodbye?[0,3,0]:hop,rotate:goodbye?[0,-8,8,0]:rotation,opacity:1}} whileHover={reducedMotion?undefined:{y:-4,rotate:6}} transition={{duration:.65,ease:"easeInOut"}} className="relative block h-[66px] w-[55px] overflow-hidden sm:h-[85px] sm:w-[70px]" style={{clipPath:"ellipse(48% 49% at 50% 50%)",filter:"saturate(.9) contrast(1.06)"}}>
    <Image src="/portfolio/IMG_4915.JPG" alt="" width={120} height={145} unoptimized draggable={false} style={{position:"absolute",maxWidth:"none",width:"169.49%",height:"121.95%",left:"-40.68%",top:"-1.83%",objectFit:"fill"}}/>
+   {/* A small, local photo deformation makes a talking-puppet effect without audio or extra assets. */}
+   <motion.span aria-hidden="true" className="pointer-events-none absolute inset-0" style={{clipPath:"ellipse(34% 19% at 50% 77%)",transformOrigin:"50% 63%"}} animate={speaking&&!reducedMotion?{scaleY:[1,1.1,1.02,1.16,1.04,1.12,1],y:[0,1,0,1.5,0,.7,0]}:{scaleY:1,y:0}} transition={speaking&&!reducedMotion?{duration:.69,repeat:Infinity,ease:"easeInOut"}:{duration:0}}>
+    <Image src="/portfolio/IMG_4915.JPG" alt="" width={120} height={145} unoptimized draggable={false} style={{position:"absolute",maxWidth:"none",width:"169.49%",height:"121.95%",left:"-40.68%",top:"-1.83%",objectFit:"fill"}}/>
+   </motion.span>
   </motion.span>
   <motion.span aria-hidden="true" className="absolute -right-1 top-0 rounded-full border border-white bg-[#c7fa42] px-1.5 py-0.5 text-[10px] font-bold text-[#171b16]" key={eventKey} initial={reducedMotion?false:{opacity:0,y:4}} animate={{opacity:1,y:0}}>{reaction.mood==="excited"?"!":reaction.mood==="proud"?"★":reaction.mood==="cheeky"?"☺":"?"}</motion.span>
+ </button>}
+ <button type="button" role="switch" aria-label="Mini Brendan" aria-checked={enabled&&!goodbye} disabled={goodbye} onClick={()=>enabled?turnOff():save(true)} className="flex min-h-[24px] max-w-[112px] items-center justify-center gap-1.5 rounded-sm text-center text-[10px] leading-tight text-[#666d63] underline-offset-2 hover:text-[#416000] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#416000] sm:max-w-[142px]">
+ <span aria-hidden="true" className="relative inline-block h-3.5 w-6 shrink-0 rounded-full border" style={{backgroundColor:enabled&&!goodbye?"#c7fa42":"#e2e6de",borderColor:enabled&&!goodbye?"#79a900":"#c3c9be"}}><span className="absolute left-[2px] top-[2px] h-2 w-2 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none" style={{transform:enabled&&!goodbye?"translateX(10px)":"translateX(0)"}}/></span>
+ <span>{enabled?"Turn off annoying Brendan":"Bring Brendan back"}</span>
  </button>
- <div className="min-w-0 flex-1" aria-live="polite" aria-atomic="true"><AnimatePresence initial={false} mode="wait">{talking&&<motion.div key={message} initial={reducedMotion?false:{opacity:0,x:-7,y:3}} animate={{opacity:1,x:0,y:0}} exit={{opacity:0,y:2}} transition={{duration:reducedMotion?0:.18}} className="relative w-fit max-w-[530px] rounded-xl border border-[#dce8cd] bg-[#f4f8ed] px-3 py-2 sm:px-4">
+ </div>
+ {enabled&&<><div className="min-w-0 flex-1" aria-live="polite" aria-atomic="true"><AnimatePresence initial={false} mode="wait">{talking&&<motion.div key={message} initial={reducedMotion?false:{opacity:0,x:-7,y:3}} animate={{opacity:1,x:0,y:0}} exit={{opacity:0,y:2}} transition={{duration:reducedMotion?0:.18}} className="relative w-fit max-w-[530px] rounded-xl border border-[#dce8cd] bg-[#f4f8ed] px-3 py-2 sm:px-4">
  <span aria-hidden="true" className="absolute -left-[5px] top-5 h-2 w-2 rotate-45 border-b border-l border-[#dce8cd] bg-[#f4f8ed]"/>
  {!goodbye&&<div className="mb-0.5 flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-wider text-[#416000]"><span className="h-1.5 w-1.5 rounded-full bg-[#79a900]"/>Mini Brendan · {reaction.tag}</div>}
  <p className="text-[12px] font-medium leading-snug text-[#30372d] sm:text-[14px]">{message}</p>
  </motion.div>}</AnimatePresence>{!talking&&!quiet&&<button type="button" onClick={talk} className="text-left text-[11px] text-[#697064] hover:text-[#416000]">Need more convincing? ↗</button>}</div>
- <button type="button" disabled={goodbye} onClick={turnOff} className="max-w-[80px] shrink-0 text-right text-[10px] leading-tight text-[#666d63] underline-offset-2 hover:text-[#416000] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#416000] sm:max-w-none">Turn off annoying Brendan</button></>:<button type="button" onClick={()=>save(true)} className="text-[11px] text-[#666d63] underline-offset-2 hover:text-[#416000] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#416000]">Bring Brendan back</button>}
+ </>}
  </aside>;
 }
 
