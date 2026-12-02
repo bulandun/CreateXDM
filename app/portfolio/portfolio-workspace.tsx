@@ -279,8 +279,8 @@ function MiniBrendan({query,projectId,choice,noMatch,suspended,quiet}:{query:str
   let hide:number|undefined;
   const appear=window.setTimeout(()=>{
    warningShown.current=true;setWarning(true);
-   hide=window.setTimeout(()=>setWarning(false),5000);
-  },7000+Math.random()*18000);
+   hide=window.setTimeout(()=>setWarning(false),8000);
+  },2000+Math.random()*5000);
   return()=>{window.clearTimeout(appear);if(hide!==undefined)window.clearTimeout(hide);};
  },[enabled,suspended]);
  const reaction=brendanReaction(query,projectId,noMatch,choice,extra);
@@ -331,7 +331,7 @@ function MiniBrendan({query,projectId,choice,noMatch,suspended,quiet}:{query:str
  <span aria-hidden="true" className="relative inline-block h-3.5 w-6 shrink-0 rounded-full border" style={{backgroundColor:enabled&&!goodbye?"#c7fa42":"#e2e6de",borderColor:enabled&&!goodbye?"#79a900":"#c3c9be"}}><span className="absolute left-[2px] top-[2px] h-2 w-2 rounded-full bg-white shadow-sm transition-transform motion-reduce:transition-none" style={{transform:enabled&&!goodbye?"translateX(10px)":"translateX(0)"}}/></span>
  <span>{enabled?"Turn off annoying Brendan":"Turn on annoying Brendan"}</span>
  </button>
- <AnimatePresence>{!enabled&&warning&&<motion.div aria-hidden="true" initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:reducedMotion?0:.25}} className="pointer-events-none absolute bottom-full left-3 z-30 flex flex-col items-start sm:left-6">
+ <AnimatePresence>{!enabled&&warning&&<motion.div aria-hidden="true" initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:reducedMotion?0:.25}} className="pointer-events-none fixed bottom-[max(36px,calc(env(safe-area-inset-bottom)+32px))] left-3 z-[9999] flex flex-col items-start sm:left-6">
  <span className="whitespace-nowrap rounded-md bg-[#c7fa42] px-3 py-1.5 text-xs font-bold text-[#171b16] shadow-sm">Definitely Don't Turn On</span>
  <svg width="76" height="36" viewBox="0 0 76 36" fill="none" className="ml-2" ><path d="M65 2 Q62 22 13 30 M13 30 L23 20 M13 30 L27 33" stroke="#416000" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
  </motion.div>}</AnimatePresence>
