@@ -332,7 +332,7 @@ function MiniBrendan({query,projectId,choice,noMatch,suspended,quiet}:{query:str
  <span>{enabled?"Turn off annoying Brendan":"Turn on annoying Brendan"}</span>
  </button>
  <AnimatePresence>{!enabled&&warning&&<motion.div aria-hidden="true" initial={reducedMotion?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} exit={{opacity:0}} transition={{duration:reducedMotion?0:.25}} className="pointer-events-none fixed bottom-[max(36px,calc(env(safe-area-inset-bottom)+32px))] left-3 z-[9999] flex flex-col items-start sm:left-6">
- <span className="whitespace-nowrap rounded-md bg-[#c7fa42] px-3 py-1.5 text-xs font-bold text-[#171b16] shadow-sm">Definitely Don't Turn On</span>
+ <span className="whitespace-nowrap rounded-md bg-[#c7fa42] px-3 py-1.5 text-xs font-bold text-[#171b16] shadow-sm">Definitely Don&apos;t Turn On</span>
  <svg width="76" height="36" viewBox="0 0 76 36" fill="none" className="ml-2" ><path d="M65 2 Q62 22 13 30 M13 30 L23 20 M13 30 L27 33" stroke="#416000" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
  </motion.div>}</AnimatePresence>
  </div>
