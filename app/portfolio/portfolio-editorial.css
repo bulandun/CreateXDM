@@ -291,3 +291,34 @@
  }
  .pe-root .pe-prompt,.pe-root .pe-intelligence,.pe-root header button.rounded-full{border-color:#66715d}
 }
+
+
+/* Clear chrome: neutral polished edges on an immaculate white exhibition canvas. */
+.pe-root{background:#fff;--pe-glass-rim:#c9cdd0}
+.pe-root .pe-prompt,.pe-root.pe-curated .pe-prompt{
+ background:linear-gradient(180deg,#f1f3f4 0%,#fff 10%,#fff 88%,#e5e8ea 100%);
+ border:1px solid #b8bec3;border-top-color:#e4e7e9;
+ box-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #969da440,0 5px 12px #1c273412,0 1px 2px #1c27341a;
+}
+.pe-root .pe-prompt[data-optical-ready="true"]{background:transparent}
+.pe-root .pe-prompt:focus-within{border:1px solid #959fa8;box-shadow:0 0 0 2px #c7fa4240,0 4px 14px #1c273415,inset 0 1px 1px #fff}
+.pe-root .pe-prompt-input::placeholder{color:#6b7075}
+.pe-root .pe-submit,.pe-root.pe-curated .pe-submit{
+ color:#30373d;border:1px solid #b5bdc4;border-top-color:#f4f5f6;
+ background:linear-gradient(155deg,#fff 12%,#e9edf0 46%,#fafbfc 52%,#c8cfd5 100%);
+ box-shadow:inset 0 1px 1px #fff,inset 0 -1px 2px #8a949933,0 2px 5px #202d381c;
+}
+.pe-root .pe-submit:not(:disabled):hover{background:#c7fa42;border-color:#94b92b}
+.pe-root .pe-submit:disabled{opacity:.65}
+.pe-root header button.rounded-full,.pe-root .pe-surprise,.pe-root .pe-view-artwork,.pe-root .pe-discovery-action{
+ background:linear-gradient(180deg,#fff 0%,#fff 74%,#f0f2f4 100%);
+ border:1px solid #ccd1d5;border-top-color:#e8eaec;color:#343a40;
+ box-shadow:inset 0 1px 0 #fff,0 1px 3px #202d3810;
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+}
+.pe-root header button.rounded-full:hover,.pe-root .pe-surprise:hover,.pe-root .pe-view-artwork:hover,.pe-root .pe-discovery-action:hover{background:#f5f7f8;border-color:#a8afb5}
+.pe-root .pe-intelligence{background:#fffffff5;border:1px solid #d8dcdf;box-shadow:0 4px 14px #202d380c,inset 0 1px 0 #fff}
+.pe-root:not(.pe-curated) header button.inline-flex{background:#c7fa42;border:1px solid #a3c936;box-shadow:none;border-radius:999px}
+@media(prefers-contrast:more),(prefers-reduced-transparency:reduce){
+ .pe-root .pe-prompt,.pe-root.pe-curated .pe-prompt,.pe-root .pe-prompt[data-optical-ready="true"],.pe-root .pe-intelligence,.pe-root header button.rounded-full,.pe-root .pe-surprise,.pe-root .pe-view-artwork,.pe-root .pe-discovery-action{background:#fff;border:1px solid #555;box-shadow:none}
+}
