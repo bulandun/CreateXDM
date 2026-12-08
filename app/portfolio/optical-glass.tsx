@@ -25,33 +25,8 @@ export function OpticalField({curated}:{curated:boolean}){
    const scale=Math.min(1,1300/w,1000/h);
    canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
    ctx.setTransform(canvas.width/w,0,0,canvas.height/h,0,0);
-   ctx.fillStyle="#fcfdfb";ctx.fillRect(0,0,w,h);
-   const prompt=root.querySelector(".pe-prompt")?.getBoundingClientRect();
-   const cx=prompt?prompt.left-box.left+prompt.width*.5:w*.5;
-   const cy=prompt?prompt.top-box.top+prompt.height*.5:h*.43;
-   // Ambient color lives in the content layer, not in the glass itself.
-   const r=Math.max(180,Math.min(w*.36,h*.57));
-   const halo=(x:number,y:number,radius:number,color:string)=>{
-    const g=ctx.createRadialGradient(x,y,0,x,y,radius);g.addColorStop(0,color);g.addColorStop(1,"rgba(255,255,255,0)");ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
-   };
-   if(!curated){
-    halo(cx-r*.64,cy+r*.15,r*1.3,"rgba(168,211,187,.46)");
-    halo(cx+r*.78,cy-r*.04,r*1.3,"rgba(201,244,117,.43)");
-    // A pair of soft curved light boundaries makes actual edge displacement visible.
-    const g=ctx.createLinearGradient(cx-r,cy,cx+r,cy);
-    g.addColorStop(0,"rgba(112,174,152,0)");
-    g.addColorStop(.23,"rgba(112,174,152,.38)");
-    g.addColorStop(.55,"rgba(255,255,255,.85)");
-    g.addColorStop(.8,"rgba(167,211,70,.39)");
-    g.addColorStop(1,"rgba(167,211,70,0)");
-    ctx.strokeStyle=g;ctx.lineWidth=2.4;ctx.beginPath();
-    ctx.moveTo(cx-r*1.65,cy+r*.35);ctx.bezierCurveTo(cx-r*.55,cy-r*.75,cx+r*.13,cy+r*.71,cx+r*1.65,cy-r*.27);ctx.stroke();
-    ctx.strokeStyle="rgba(255,255,255,.64)";ctx.lineWidth=5;ctx.beginPath();
-    ctx.moveTo(cx-r*1.4,cy+r*.48);ctx.bezierCurveTo(cx-r*.43,cy-r*.52,cx+r*.28,cy+r*.62,cx+r*1.4,cy-r*.12);ctx.stroke();
-   }else{
-    halo(w*.78,cy,Math.max(180,w*.43),"rgba(195,230,156,.26)");
-    halo(w*.17,cy,Math.max(160,w*.32),"rgba(175,211,199,.22)");
-   }
+   // White exhibition surface: no ambient color, no decorative haze or ribbons.
+   ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);
    scenes.set(canvas,{pixels:ctx.getImageData(0,0,canvas.width,canvas.height)});
    root.dispatchEvent(new Event(eventName));
   }
@@ -105,9 +80,13 @@ export function OpticalLens({curated}:{curated:boolean}){
     const ix=Math.floor(u),iy=Math.floor(v),fx=u-ix,fy=v-iy;
     const a=(iy*sw+ix)*4,bx=(iy*sw+Math.min(ix+1,sw-1))*4,c=(Math.min(iy+1,sh-1)*sw+ix)*4,e=(Math.min(iy+1,sh-1)*sw+Math.min(ix+1,sw-1))*4;
     const light=Math.exp(-Math.hypot(px-pointerX,py-pointerY)/Math.max(22,h*1.15));
-    const spec=Math.pow(rim,5)*Math.max(0,-ny*.8-nx*.35)*.65+light*rim*.35;
-    const dark=Math.pow(rim,7)*Math.max(0,ny*.7+nx*.25)*.13;
-    const tint=.15+spec;
+    // Narrow, neutral silver bands model the reflection of the curved rim.
+    const direction=nx*.68+ny*.74;
+    const silver=Math.exp(-Math.pow((rim-.78)/.13,2))*(.035+.19*Math.max(0,direction));
+    const glint=Math.exp(-Math.pow((rim-.93)/.045,2))*(.25+.75*Math.max(0,-direction));
+    const spec=clamp(glint+light*rim*.40,0,1);
+    const dark=silver*(1-spec);
+    const tint=spec;
     const k=(y*pw+x)*4;
     for(let ch=0;ch<3;ch++){
      const sample=(src[a+ch]*(1-fx)+src[bx+ch]*fx)*(1-fy)+(src[c+ch]*(1-fx)+src[e+ch]*fx)*fy;
