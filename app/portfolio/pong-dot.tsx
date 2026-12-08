@@ -1,9 +1,12 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
+import {createPortal} from "react-dom";
 
 export default function PongDot({paused}:{paused:boolean}){
  const anchor=useRef<HTMLSpanElement>(null),ball=useRef<HTMLButtonElement>(null);
  const [stopped,setStopped]=useState(false);
+ const [host,setHost]=useState<HTMLElement|null>(null);
+ useEffect(()=>{setHost(anchor.current?.closest<HTMLElement>(".pe-root")||null);},[]);
  useEffect(()=>{
   const origin=anchor.current,node=ball.current,root=origin?.closest<HTMLElement>(".pe-root");
   if(!origin||!node||!root)return;
@@ -61,6 +64,6 @@ export default function PongDot({paused}:{paused:boolean}){
   reduced.addEventListener("change",sync);document.addEventListener("visibilitychange",sync);
   sync();
   return()=>{window.clearTimeout(delay);cancelAnimationFrame(frame);home();root.removeEventListener("pointermove",move);node.removeEventListener("pointerdown",tap);reduced.removeEventListener("change",sync);document.removeEventListener("visibilitychange",sync);};
- },[paused,stopped]);
- return <><span ref={anchor} style={{color:"#79a900"}}>.</span><button ref={ball} type="button" tabIndex={-1} className="pe-pong-ball" aria-label="Bounce the green full stop" onClick={()=>{}}/><button type="button" className="pe-pong-pause" onClick={()=>setStopped(v=>!v)} aria-label={stopped?"Resume bouncing full stop":"Pause bouncing full stop"}>{stopped?"Resume dot":"Pause dot"}</button></>;
+ },[paused,stopped,host]);
+ return <><span ref={anchor} style={{color:"#79a900"}}>.</span>{host&&createPortal(<><button ref={ball} type="button" tabIndex={-1} className="pe-pong-ball" aria-label="Bounce the green full stop" onClick={()=>{}}/><button type="button" className="pe-pong-pause" onClick={()=>setStopped(v=>!v)} aria-label={stopped?"Resume bouncing full stop":"Pause bouncing full stop"}>{stopped?"Resume dot":"Pause dot"}</button></>,host)}</>;
 }
