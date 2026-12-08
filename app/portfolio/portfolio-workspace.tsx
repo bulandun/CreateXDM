@@ -12,6 +12,7 @@ import {getFact,projectFacts,localNarrative,validateNarrative,type Narrative} fr
 import ProjectMedia,{hasVisual} from "./project-media";
 import {candidatesFor,suggestConcepts,interpretExploration,compositionProfile} from "./canvas-engine.mjs";
 import "./portfolio-editorial.css";
+import {OpticalField,OpticalLens} from "./optical-glass";
 import {workLinks} from "./portfolio-links";
 type Tile={id:string;project:string;src?:string;video?:string;watch?:string;label:string;kind:"image"|"video"|"text"|"evidence";fact?:string;tags?:string;meaning?:string;visualCaption?:string;approved?:boolean;proofSummary?:string};
 const accent="#79a900";
@@ -694,6 +695,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const exhibitionTitle=noRelevantEvidence?"No direct match found":showcaseAI&&aiVideoIntent?"AI filmmaking & video":namedPool.length&&namedProject?getProject(namedProject)!.title:leadershipBoard?"Creative leadership · From direction to delivery":pair.length===2?(connection?.label||"Connected work"):focus?getProject(focus)?.title||latestIntent:kalahariFallback.length?"Related desert imagery":thematicBoard?.label||(latestIntent.length<=70?latestIntent:"Selected work");
  const exhibitionKind=noRelevantEvidence?"Search results":leadershipBoard?"Leadership & impact":pair.length===2?"Creative connection":profile.style==="cinematic"?"Visual storytelling":profile.style==="editorial"?"Design systems":profile.style==="lab"?"Creative technology":profile.style==="pixel"?"Interactive experiments":profile.style==="workshop"?"Learning through making":profile.style==="research"?"Research & discovery":"Adaptive exhibition";
  return <div className={"pe-root "+(brief?"pe-curated pe-"+profile.style+" ":"")+"flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#ffffff] text-[#171b16]"} style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
+ <OpticalField curated={!!brief}/>
  {resumeGame&&<ResumeGame onClose={closeResumeGame}/>}
  <div className="flex min-h-0 flex-1 flex-col">
  <motion.header className={brief?"shrink-0 px-5 pt-4 pb-2 sm:px-8 lg:px-12":"flex flex-1 min-h-0 flex-col items-center overflow-y-auto px-6 py-6"}>
@@ -705,6 +707,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
    <label htmlFor="portfolio-intention" className="sr-only">{brief?"Explore further":openingMode==="role"?"Job description or role requirements":"What would you like to explore?"}</label>
    {!brief&&openingMode==="role"&&<div className="mb-3 flex items-center justify-between gap-3"><span className="text-[11px] font-medium uppercase tracking-[.13em] text-[#416000]">Explore by role</span><button type="button" onClick={leaveRole} className={soft}>← Back to exploring</button></div>}
    <div className={"pe-prompt flex items-center gap-3 "+(busy?"pe-processing":"")}>
+    <OpticalLens curated={!!brief}/>
     <textarea ref={input} id="portfolio-intention" value={draft} onChange={e=>setDraft(e.target.value)} rows={!brief&&openingMode==="role"?4:draft.length>300?3:1} maxLength={!brief&&openingMode==="role"?8900:9000} placeholder={brief?"Explore…":openingPlaceholder} onFocus={()=>setPromptFocused(true)} onBlur={()=>setPromptFocused(false)} className="pe-prompt-input max-h-[18dvh] min-w-0 flex-1 resize-none bg-transparent leading-relaxed text-[#171b16] outline-none" onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.nativeEvent.isComposing){if(!brief&&openingMode==="role")return;e.preventDefault();submitDraft();}}}/>
     <motion.button type="submit" disabled={!draft.trim()} aria-label="Explore your intention" className="pe-submit flex shrink-0 items-center justify-center rounded-full text-xl text-[#171b16] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#416000]">→</motion.button>
    </div>
