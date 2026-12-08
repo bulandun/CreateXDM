@@ -13,6 +13,7 @@ import ProjectMedia,{hasVisual} from "./project-media";
 import {candidatesFor,suggestConcepts,interpretExploration,compositionProfile} from "./canvas-engine.mjs";
 import "./portfolio-editorial.css";
 import {ArtworkLens} from "./optical-glass";
+import PongDot from "./pong-dot";
 import {workLinks} from "./portfolio-links";
 type Tile={id:string;project:string;src?:string;video?:string;watch?:string;label:string;kind:"image"|"video"|"text"|"evidence";fact?:string;tags?:string;meaning?:string;visualCaption?:string;approved?:boolean;proofSummary?:string};
 const accent="#79a900";
@@ -699,7 +700,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  <div className="flex min-h-0 flex-1 flex-col">
  <motion.header className={brief?"shrink-0 px-5 pt-4 pb-2 sm:px-8 lg:px-12":"flex flex-1 min-h-0 flex-col items-center overflow-y-auto px-6 py-6"}>
   <div className={brief?"flex w-full items-center justify-between gap-3":"mt-auto w-full max-w-[680px] shrink-0"}>
-   <motion.h1 className={brief?"text-[11px] uppercase font-medium tracking-[.19em]":"pe-display text-center text-[clamp(2rem,5.6vw,4.2rem)] font-normal leading-tight tracking-[-.04em]"}>{brief?"Brendan Donnelly":"Welcome to my portfolio"}<span style={{color:accent}}>.</span></motion.h1>
+   <motion.h1 className={brief?"text-[11px] uppercase font-medium tracking-[.19em]":"pe-display text-center text-[clamp(2rem,5.6vw,4.2rem)] font-normal leading-tight tracking-[-.04em]"}>{brief?"Brendan Donnelly":"Welcome to my portfolio"}{brief?<span style={{color:accent}}>.</span>:<PongDot paused={!!draft.trim()||busy||resumeGame||promptFocused}/>}</motion.h1>
    {brief&&<div className="flex items-center gap-4">{prior.length>1&&<button onClick={undo} className={soft}>↶ Undo</button>}<button onClick={surprise} className="pe-surprise" title="Discover an unexpected connection between documented projects">Surprise <span aria-hidden="true">↗</span></button><button onClick={()=>{setAbout(v=>!v);setPanel(true);setDossier(false);}} className={soft}>About</button><button className={soft} onClick={reset}>Reset</button></div>}
   </div>
   <motion.form onSubmit={submit} className={brief?"mt-4 mx-auto w-full max-w-[1450px]":"mt-8 mb-auto w-full max-w-[590px] shrink-0"}>
