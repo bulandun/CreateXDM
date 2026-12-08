@@ -296,3 +296,18 @@
  .pe-root .pe-artwork-stage{inset:0 0 39px}
  .pe-root .pe-viewer-nav,.pe-root .pe-viewer-close{background:#222}
 }
+
+
+/* Single-line welcome heading, independent of the prompt width. */
+.pe-root:not(.pe-curated) header>div:first-child:has(>.pe-display){
+ max-width:100%;
+}
+.pe-root:not(.pe-curated) header>div:first-child>.pe-display{
+ font-size:clamp(1rem,5.2vw,4.2rem);
+ white-space:nowrap;
+}
+@media(max-width:480px){
+ .pe-root:not(.pe-curated) header>div:first-child>.pe-display{
+  font-size:clamp(.875rem,5.6vw,1.7rem);
+ }
+}
