@@ -2,7 +2,26 @@
 import {useEffect,useRef,useState} from "react";
 
 const skills=[
-["CREATIVE DIRECTION","Geely brand film"],["BRAND DESIGN","Lynk & Co founding brand team"],["AI PRODUCTIVITY","100,000+ GPT conversations"],["STORYTELLING","Six documentaries across China"],["VISUAL DESIGN","01 / 02 / 03 photography"],["LONG-FORM FILM","Bloodhound land speed project"],["INTERACTIVE DESIGN","Urban X app"],["CONCEPTUAL DESIGN","DesignXDM founder"],["EXPERIENTIAL MARKETING","International auto shows"],["TECHNOLOGY DESIGN","200+ MVP users"],["CROSS-FUNCTIONAL COLLAB","China / UK / Europe"],["AI WORKFLOWS","Two Adobe Express add-ons"],["TECHNICAL STORYTELLING","Two global sustainability reports"],["CREATIVE RESEARCH","Published in MIT Press Design Issues"],["MULTIDISCIPLINARY DESIGN","MSc, University of Oxford"],["AUDIENCE ENGAGEMENT","10 workshops / 1,000+ participants"],["B2B STORYTELLING","Technical sustainability communications"],["RESPONSIBLE AI","Provenance and human creative review"],["PROTOTYPING","Agentic visual intelligence prototype"],["GLOBAL BRAND SYSTEMS","Fitch / Dentsu brand localisation"]
+["TECHNICAL PROTOTYPING","ProtoDrone / working 3D design prototype"],
+["0-TO-1 INCUBATION","DesignXDM: concept to public MVP"],
+["CREATIVE TECHNOLOGY","AI-assisted creative design tools"],
+["GENAI / LLM PIPELINES","DesignXDM agentic visual intelligence"],
+["MULTIMODAL MEDIA","Visual references and AI-assisted ideation"],
+["WEBGL / THREE.JS","ProtoDrone interactive 3D exploration"],
+["INTERACTIVE WEB","Conversational portfolio prototype"],
+["CONCEPT VALIDATION","DesignXDM MVP: 200+ sign-ups"],
+["UX BENCHMARKING","Iterative testing of portfolio journeys"],
+["TECHNICAL FEASIBILITY","ProtoDrone: balancing form and function"],
+["CROSS-FUNCTIONAL TEAMS","Lynk & Co: creative and technical teams"],
+["TECHNICAL PROGRAM MGMT","Co:lab: 3 programmes / 20 universities"],
+["END-TO-END EXECUTION","Independent prototyping and deployment"],
+["PRODUCTION HANDOVER","Co:lab: 10 concepts into development"],
+["TECHNICAL ADVISORY","AI and design workshops"],
+["STAKEHOLDER ALIGNMENT","Oxford, industry and education partners"],
+["CULTURAL INNOVATION","Visual intelligence for cultural artefacts"],
+["USER ADOPTION","100,000+ mood board GPT conversations"],
+["DESIGN INTENT","Provenance and creative rationale"],
+["ANALYTICAL WRITING","MIT Press Design Issues publication"]
 ];
 const W=960,H=480, lime="#c7fa42";
 type ArcadeArtwork={art:HTMLCanvasElement[];scenery:HTMLImageElement|null;face:HTMLCanvasElement|null};
