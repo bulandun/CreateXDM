@@ -36,13 +36,16 @@ const inquiry:Record<string,string>={
 };
 const openingInvitations=[
  "What would you like to explore?",
- "How do I use AI creatively?",
- "Ask me about a creative challenge.",
- "What skills are you looking for?",
- "Ask me about my global brand work."
+ "Explore technical prototyping.",
+ "How do I take ideas from zero to one?",
+ "How do I validate creative technology?",
+ "Ask about cross-functional delivery."
 ];
 const recruiterPrompts=[
- {id:"leadership",label:"Creative leadership",query:"Senior creative leadership",next:["brand","agency","ai"]},
+ {id:"leadership",label:"Prototyping & creative incubation",query:"Technical prototyping and creative incubation",next:["validation","handover","advisory"]},
+ {id:"validation",label:"Concept validation & adoption",query:"Concept validation and adoption",next:["leadership","handover","ai"]},
+ {id:"handover",label:"Programme delivery & handover",query:"Programme delivery and handover",next:["advisory","validation","leadership"]},
+ {id:"advisory",label:"Cross-functional technical collaboration",query:"Cross-functional technical collaboration",next:["handover","leadership","ai"]},
  {id:"ai",label:"AI-powered creative workflows",query:"Generative AI creative workflows",next:["designxdm","digital","innovation"]},
  {id:"complex",label:"Technical & B2B storytelling",query:"Technical and business storytelling",next:["storytelling","leadership","innovation"]},
  {id:"brand",label:"Global brands & campaigns",query:"Brand development and campaigns",next:["agency","guidelines","storytelling"]},
@@ -60,7 +63,7 @@ function guidedPrompts(query:string,theme:string,history:string[]){
  const q=query.toLowerCase();
  const aliases:Record<string,string>={"creative-role":"leadership",agency:"agency",guidelines:"guidelines",brand:"brand",film:"storytelling",digital:"digital",technology:"digital",ai:"ai",complex:"complex",innovation:"innovation",physical:"product",events:"events",education:"education"};
  const current=recruiterPrompts.find(p=>p.query.toLowerCase()===q)||recruiterPrompts.find(p=>p.id===aliases[theme]);
- const opening=["leadership","ai","complex","brand","events","digital"];
+ const opening=["leadership","validation","handover","advisory","ai","digital"];
  const relevant=current?.next||(/\b(ai|generative|agentic)\b/i.test(q)?["digital","leadership","innovation"]:/\b(b2b|enterprise|technical)\b/i.test(q)?["complex","storytelling","ai"]:opening);
  const ids=[...new Set([...(query?relevant:opening),...opening,"storytelling","agency","guidelines","education"])];
  return ids.map(id=>recruiterPrompts.find(p=>p.id===id)!).filter(p=>p&&p.id!==current?.id&&!history.some(h=>h.toLowerCase()===p.query.toLowerCase())).slice(0,query?2:6);
@@ -137,6 +140,10 @@ function normalizeSearch(value:string){
 function canonicalSearch(value:string){
  const q=normalizeSearch(value);
  const routes:[RegExp,string][]=[
+  [/^(?:technical prototyping(?: and creative incubation)?|prototyping and creative incubation|creative incubation|0 to 1(?: product)? incubation|technical program(?:me)? management|technical program manager)$/,"Technical prototyping and creative incubation"],
+  [/^(?:concept validation(?: and adoption)?|user adoption|product validation)$/,"Concept validation and adoption"],
+  [/^(?:programme delivery and handover|program delivery and handover|production handover|technical handover)$/,"Programme delivery and handover"],
+  [/^(?:cross functional technical collaboration|technical collaboration|technical advisory)$/,"Cross-functional technical collaboration"],
   [/^(?:leadership|(?:senior )?creative leadership|creative director|creative direction|team leadership|leading teams|creative management|experience|my experience)$/,"Senior creative leadership"],
   [/^(?:ai|artificial intelligence|generative ai|creative ai|agentic ai|ai powered creative workflows|generative ai creative workflows|ai workflows|ai tools)$/,"Generative AI creative workflows"],
   [/^(?:ai videos?|ai generated videos?|generative ai videos?|generative videos?|ai films?|ai filmmaking|generative filmmaking|ai animation|ai generated animation|dragon(?: video)?|ai dragon(?: video)?)$/,"AI video"],
@@ -188,8 +195,90 @@ function tilesFor(p:Project,available:string[]):Tile[]{
  return [...uniqueVisuals(visuals).map(t=>{const original=p.id==="designxdm"?(gallery.designxdm||[]).find(v=>v.id===t.id):undefined;return original?{...t,label:original.label,fact:original.fact,meaning:undefined,tags:[original.tags,t.tags].filter(Boolean).join(" ")}:t}),{id:p.id+"-text",project:p.id,label:p.headline,kind:"text"},{id:p.id+"-evidence",project:p.id,label:evidenceTitles[p.id]||p.headline,kind:"evidence",fact:p.id+".evidence"},...extra];
 }
 // Leadership is a responsibility, not a visual genre. Pair documented decisions and outcomes with their project artefacts.
-function leadershipEvidence(available:string[]):Tile[]{
- const picks:Array<{fact:string;summary:string;visual?:string;caption?:string}>=[
+function leadershipEvidence(available:string[],track:string):Tile[]{
+ const rolePicks:Array<{fact:string;label:string;summary:string;visual?:string;caption?:string}>=[
+ {
+  "fact": "designxdm.curator",
+  "label": "Technical prototyping & 0-to-1 incubation",
+  "summary": "Developed an agentic visual-reference curator for scientific and cultural exploration.",
+  "visual": "designxdm-gpt-builder",
+  "caption": "DesignXDM · visual ideation assistant"
+ },
+ {
+  "fact": "colab.adoption",
+  "label": "From concepts to product development",
+  "summary": "Ten concepts progressed into development; three were adopted in company products.",
+  "visual": "archive-e83b3cea",
+  "caption": "Co:lab · innovation platform"
+ },
+ {
+  "fact": "designxdm.research",
+  "label": "100+ user research interviews",
+  "summary": "Translated interviews with creatives and professionals into product features."
+ },
+ {
+  "fact": "designxdm.adoption",
+  "label": "200 MVP users",
+  "summary": "Built and released a creative AI MVP, demonstrating early adoption.",
+  "visual": "designxdm-adobe-aura",
+  "caption": "DesignXDM · Adobe Express AI graphics add-on"
+ },
+ {
+  "fact": "colab.universities",
+  "label": "20 universities",
+  "summary": "Led three global innovation programmes connecting creative and technical talent.",
+  "visual": "archive-da315131",
+  "caption": "Co:lab · international programme collaboration"
+ },
+ {
+  "fact": "colab.delivery",
+  "label": "End-to-end programme execution",
+  "summary": "Coordinated briefs, deadlines, rights, judging and development of selected ideas."
+ },
+ {
+  "fact": "colab.partners",
+  "label": "Cross-functional collaboration",
+  "summary": "Connected designers, engineers, users and technology partners including HARMAN and Ninebot."
+ },
+ {
+  "fact": "designxdm.gpt",
+  "label": "100,000+ GPT conversations",
+  "summary": "Visual ideation tool recognised twice as GPT of the Week."
+ },
+ {
+  "fact": "designxdm.governance",
+  "label": "Responsible AI & design intent",
+  "summary": "Built copyright, attribution and provenance review workflows."
+ },
+ {
+  "fact": "research.evidence",
+  "label": "Interactive interface experimentation",
+  "summary": "Developed a working deterministic interface prototype."
+ },
+ {
+  "fact": "unblank.workshops",
+  "label": "1,000+ workshop participants",
+  "summary": "Delivered ten workshops connecting creative technology and education.",
+  "visual": "u4",
+  "caption": "Unblank the Canvas · creative technology workshops"
+ },
+ {
+  "fact": "designxdm.integrations",
+  "label": "Creative technology integrations",
+  "summary": "Developed and published two Adobe Express add-ons and a ChatGPT plugin.",
+  "visual": "designxdm-adobe-football",
+  "caption": "Adobe Express · interactive shirt design tool"
+ },
+ {
+  "fact": "research.publication",
+  "label": "Analytical research & writing",
+  "summary": "Authored design research published in MIT Press Design Issues."
+ }
+];
+ const priorities:Record<string,string[]>={validation:["designxdm.research","designxdm.adoption","designxdm.gpt","colab.adoption"],handover:["colab.adoption","colab.delivery","colab.universities","designxdm.integrations"],advisory:["colab.partners","colab.universities","unblank.workshops","colab.delivery"]};
+ const order=priorities[track]||["designxdm.curator","colab.adoption","designxdm.research","designxdm.adoption"];
+ const ranked=[...order.flatMap(id=>rolePicks.filter(p=>p.fact===id)),...rolePicks.filter(p=>!order.includes(p.fact))];
+ const legacy:Array<{fact:string;label?:string;summary:string;visual?:string;caption?:string}>=[
   {fact:"lynk.production",summary:"Directed and commissioned photography, film, digital and launch content.",visual:"lynk-guidelines-03",caption:"Lynk & Co · creative direction and brand standards"},
   {fact:"colab.universities",summary:"Led three global innovation programmes across 20 universities.",visual:"archive-e83b3cea",caption:"Co:lab · international innovation programme"},
   {fact:"geely.brandfilm",summary:"Creative Director for the Geely brand video.",visual:"geely-brand-film",caption:"Geely · brand film creative direction"},
@@ -200,10 +289,12 @@ function leadershipEvidence(available:string[]):Tile[]{
   {fact:"unblank.workshops",summary:"Designed and delivered ten workshops reaching over 1,000 participants.",visual:"u4",caption:"Creative AI · workshop delivery"},
   {fact:"geely.identity",summary:"Coordinated teams and suppliers on global visual identity and creative assets."}
  ];
- return picks.flatMap(({fact,summary,visual,caption})=>{
+ const seen=new Set<string>();
+ const picks=[...ranked,...legacy].filter(p=>{if(seen.has(p.fact))return false;seen.add(p.fact);return true;});
+ return picks.flatMap(({fact,label,summary,visual,caption})=>{
   const f=getFact(fact);if(!f)return [];
   const p=getProject(f.project);if(!p)return [];
-  const proof:Tile={id:fact,project:f.project,kind:"evidence",label:f.label||p.title,fact,proofSummary:summary};
+  const proof:Tile={id:fact,project:f.project,kind:"evidence",label:label||f.label||p.title,fact,proofSummary:summary};
   const artefact=visual?(gallery[f.project]||[]).find(t=>t.id===visual):undefined;
   if(!artefact||(!artefact.src&&!artefact.video))return [proof];
   return [proof,{...artefact,label:caption||artefact.label,fact:artefact.fact||fact,meaning:undefined}];
@@ -416,7 +507,9 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const exactGuide=recruiterPrompts.some(p=>p.query.toLowerCase()===latestIntent.trim().toLowerCase());
  const theme=themeFor(leadershipIntent?"creative leadership":/^cross-functional collaboration$/i.test(latestIntent)?"Agency and supplier management":latestIntent);
  const thematicBoard=theme&&!focus&&!pair.length&&!explorationAnchor?theme:null;
- const leadershipBoard=leadershipIntent&&!focus&&!pair.length&&!explorationAnchor;
+ const roleTrack=latestIntent==="Concept validation and adoption"?"validation":latestIntent==="Programme delivery and handover"?"handover":latestIntent==="Cross-functional technical collaboration"?"advisory":"";
+ const roleOverview=latestIntent==="Technical prototyping and creative incubation"||/\bprototyping and creative incubation\b/i.test(latestIntent)||/\btechnical program(?:me)? manager\b/i.test(latestIntent)&&/\barts and culture\b/i.test(latestIntent);
+ const leadershipBoard=(leadershipIntent||roleOverview||!!roleTrack)&&!focus&&!pair.length&&!explorationAnchor;
  const strictGuide=!!thematicBoard&&thematicBoard.id!=="creative-role"&&thematicBoard.id!=="visualarchive";
  const priority=pair.length===2?[...pair,...suggestConcepts(pair)]:focus?[focus,...suggestConcepts([focus])]:thematicBoard?[...thematicBoard.projects,...ranked.filter(id=>!thematicBoard.projects.includes(id))]:ranked;
  const pairCandidates=pair.length===2?candidatesFor(pair):[];
@@ -570,7 +663,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  }
  const documentPrefix=/\bpackaging\b/i.test(latestIntent)?"lynk-packaging-":/\b(studio photography|shooting guidelines|lighting)\b/i.test(latestIntent)?"lynk-studio-":selected?.startsWith("lynk-packaging-")?"lynk-packaging-":selected?.startsWith("lynk-studio-")?"lynk-studio-":null;
  const rawBoard=focus==="designxdm"?(moreEvidence?uniqueFocused:[...uniqueFocused.filter(t=>t.kind==="image"||t.kind==="video"),...uniqueFocused.filter(t=>t.fact==="designxdm.gpt"||t.fact==="designxdm.adoption").filter(t=>t.kind==="evidence")]):focus==="micro04"?(moreEvidence?uniqueFocused:uniqueFocused.filter(t=>t.kind==="image"||t.kind==="video")):thematicBoard?.id==="visualarchive"?poolForComposition:appTiles.length?(moreEvidence?poolForComposition:concise):thematicBoard?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence&&documentPrefix&&!pair.length?Array.from(new Map([...poolForComposition.filter(t=>t.id.startsWith(documentPrefix)),...(gallery.lynk||[]).filter(t=>t.id.startsWith(documentPrefix)),...poolForComposition.filter(t=>t.fact===(documentPrefix==="lynk-studio-"?"lynk.studio":"lynk.packaging")&&!t.src)].map(t=>[t.id,t])).values()):themedTiles.length?(moreEvidence?poolForComposition.slice(0,60):concise):moreEvidence?(brandMaterialsIntent||(selected?.startsWith("lynk-guidelines-")||selected?.startsWith("lynk-voice-"))?Array.from(new Map([...poolForComposition,...(gallery.lynk||[]).filter(t=>voiceIntent||selected?.startsWith("lynk-voice-")?t.id.startsWith("lynk-voice-"):t.id.startsWith("lynk-guidelines-")||t.id.startsWith("lynk-voice-"))].map(t=>[t.id,t])).values()):poolForComposition.slice(0,24)):concise;
- const leadershipTiles=leadershipBoard?leadershipEvidence(availableImages):[];
+ const leadershipTiles=leadershipBoard?leadershipEvidence(availableImages,roleTrack):[];
  const aiShowcase=showcaseAI?uniqueVisuals([...(gallery.showreel||[]),...(aiVideoIntent?tilesFor(getProject("showreel")!,availableImages).filter(t=>t.kind==="evidence"):requiresEvidence?searchPool:rawBoard)]):[];
  const relevantBoard=showcaseAI?aiShowcase:leadershipBoard?leadershipTiles:namedPool.length?namedPool:requiresEvidence?searchPool:directMatches.length?directMatches:rawBoard;
  const all=uniqueVisuals(showcaseAI||leadershipBoard||namedPool.length||requiresEvidence||directMatches.length?(moreEvidence?relevantBoard.slice(0,60):relevantBoard.slice(0,limit)):rawBoard,selected);
@@ -594,7 +687,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const links=project?suggestConcepts([project.id]).map(id=>{const c=candidatesFor([project.id,id])[0];return c?{id,label:c.label,reason:c.reason}:null;}).filter((r):r is {id:string;label:string;reason:string}=>!!r).sort((a,b)=>Number(trail.includes(a.id))-Number(trail.includes(b.id))).slice(0,3):[];
  
  const contextualHints=guidedPrompts(latestIntent,thematicBoard?.id||theme?.id||"",brief.split("\nRefinement: "));
- const shortTopic:Record<string,string>={leadership:"Leadership",ai:"Creative AI",complex:"B2B storytelling",brand:"Global brands",storytelling:"Film",events:"Experiential",digital:"Digital design",agency:"Collaboration",designxdm:"DesignXDM",guidelines:"Guidelines",education:"Education",product:"Products",innovation:"Innovation"};
+ const shortTopic:Record<string,string>={leadership:"Prototyping",validation:"Validation & adoption",handover:"Programme delivery",advisory:"Technical collaboration",ai:"Creative AI",complex:"B2B storytelling",brand:"Global brands",storytelling:"Film",events:"Experiential",digital:"Digital design",agency:"Collaboration",designxdm:"DesignXDM",guidelines:"Guidelines",education:"Education",product:"Products",innovation:"Innovation"};
  const nextQuestions=Array.from(new Set([...(project?[]:(narrative?.followups||[]).map(f=>f.question)),...(project?links.map(r=>r.id):suggestConcepts(narrativeIds.slice(0,2))).filter(id=>!trail.includes(id)).map(id=>inquiry[id]).filter(Boolean)])).slice(0,2);
  const selectionProject=project?.id||"";
  const signature=all.map(t=>t.id).join("|");
@@ -693,8 +786,8 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
  const gap=profile.style==="pixel"?8:profile.style==="research"?20:16;
  const baseHeight=leadershipBoard?Math.max(150,Math.min(235,Math.floor((fit.height-24-(rows-1)*gap)/Math.max(1,weightSum)))):fit.height>100&&isCompact?Math.max(125,Math.min(310,Math.floor((fit.height-24-(rows-1)*gap)/weightSum))):180;
  const heightFor=(i:number)=>Math.round(baseHeight*(isCompact?weights[rowFor[i]]||1:1));
- const exhibitionTitle=noRelevantEvidence?"No direct match found":showcaseAI&&aiVideoIntent?"AI filmmaking & video":namedPool.length&&namedProject?getProject(namedProject)!.title:leadershipBoard?"Creative leadership · From direction to delivery":pair.length===2?(connection?.label||"Connected work"):focus?getProject(focus)?.title||latestIntent:kalahariFallback.length?"Related desert imagery":thematicBoard?.label||(latestIntent.length<=70?latestIntent:"Selected work");
- const exhibitionKind=noRelevantEvidence?"Search results":leadershipBoard?"Leadership & impact":pair.length===2?"Creative connection":profile.style==="cinematic"?"Visual storytelling":profile.style==="editorial"?"Design systems":profile.style==="lab"?"Creative technology":profile.style==="pixel"?"Interactive experiments":profile.style==="workshop"?"Learning through making":profile.style==="research"?"Research & discovery":"Adaptive exhibition";
+ const exhibitionTitle=noRelevantEvidence?"No direct match found":showcaseAI&&aiVideoIntent?"AI filmmaking & video":namedPool.length&&namedProject?getProject(namedProject)!.title:leadershipBoard?(roleTrack==="validation"?"Concept validation · Research to adoption":roleTrack==="handover"?"Programme delivery · Concepts to development":roleTrack==="advisory"?"Cross-functional collaboration · Creative and technical teams":"Technical prototyping · From concept to impact"):pair.length===2?(connection?.label||"Connected work"):focus?getProject(focus)?.title||latestIntent:kalahariFallback.length?"Related desert imagery":thematicBoard?.label||(latestIntent.length<=70?latestIntent:"Selected work");
+ const exhibitionKind=noRelevantEvidence?"Search results":leadershipBoard?"Prototyping, incubation & delivery":pair.length===2?"Creative connection":profile.style==="cinematic"?"Visual storytelling":profile.style==="editorial"?"Design systems":profile.style==="lab"?"Creative technology":profile.style==="pixel"?"Interactive experiments":profile.style==="workshop"?"Learning through making":profile.style==="research"?"Research & discovery":"Adaptive exhibition";
  return <div className={"pe-root "+(brief?"pe-curated pe-"+profile.style+" ":"")+"flex h-[100dvh] min-h-0 flex-col overflow-hidden bg-[#ffffff] text-[#171b16]"} style={{fontFamily:'"Sofia Pro","Avenir Next","Helvetica Neue",Arial,sans-serif'}}>
  {resumeGame&&<ResumeGame onClose={closeResumeGame}/>}
  <div className="flex min-h-0 flex-1 flex-col">
@@ -737,7 +830,7 @@ export default function PortfolioWorkspace({availableImages}:{availableImages:st
    {noRelevantEvidence&&<div className="mx-auto flex min-h-[200px] max-w-xl flex-col items-start justify-center gap-4 py-10">
     <p className="text-lg leading-relaxed text-[#171b16]">I could not find documented portfolio evidence for “{rawIntent.slice(0,180)}”.</p>
     <p className="text-sm text-[#697064]">Try a different term or explore a related competency. I will not fill this space with unrelated work.</p>
-    <div className="flex flex-wrap gap-4">{["Creative leadership","Brand guidelines","Digital product design"].map(q=><button key={q} onClick={()=>void compose(q,false)} className={action}>{q} ↗</button>)}</div>
+    <div className="flex flex-wrap gap-4">{["Technical prototyping and creative incubation","Concept validation and adoption","Programme delivery and handover"].map(q=><button key={q} onClick={()=>void compose(q,false)} className={action}>{q} ↗</button>)}</div>
    </div>}
    <motion.div ref={board} className="pe-grid relative mx-auto grid min-h-full content-start items-stretch gap-3 pb-3 pt-1 sm:gap-3.5" style={{gridTemplateColumns:"repeat("+columns+", minmax(0,1fr))",width:canvasScale*100+"%",minWidth:columns*78+"px"}}>
     {contours&&<svg className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden="true">{lines.map(l=><motion.path key={l.id} d={"M "+l.x1+" "+l.y1+" C "+l.x1+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+((l.y1+l.y2)/2)+", "+l.x2+" "+l.y2} fill="none" stroke="#79a900" strokeWidth="1.2" initial={reduced?false:{opacity:0}} animate={{opacity:.48}} transition={{duration:reduced?0:.5}}/>)}</svg>}
