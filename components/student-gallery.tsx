@@ -89,6 +89,31 @@ export default function StudentGallery() {
           <p>Students used <a href="https://www.designxdm.com/" target="_blank" rel="noopener noreferrer" className="font-bold text-white underline decoration-[#a8ff43] underline-offset-4 transition hover:text-[#a8ff43]">DesignXDM</a> to discover visual inspiration and develop their ideas, then brought them to life with the <a href="https://adobesparkpost.app.link/TR9Mb7TXFLb?addOnId=w66kkn532" target="_blank" rel="noopener noreferrer" className="font-bold text-white underline decoration-[#a8ff43] underline-offset-4 transition hover:text-[#a8ff43]">Adobe Express football shirt designer add-on</a>.</p>
           <p className="border-l-2 border-[#a8ff43] pl-5 font-bold text-white">The winning design will become a real football shirt.</p>
         </div>
+        <section aria-labelledby="wychwood-expert-feedback" className="mt-12">
+          <h3 id="wychwood-expert-feedback" className="text-2xl font-black uppercase tracking-tight md:text-3xl">Expert <span className="text-[#a8ff43]">feedback.</span></h3>
+          <div className="mt-6 grid gap-px border border-white/20 bg-white/20 md:grid-cols-[2fr_3fr]">
+            <figure className="flex min-w-0 flex-col bg-[#0e110e] p-6 md:p-8">
+              <span aria-hidden="true" className="mb-3 text-5xl font-black leading-none text-[#a8ff43]">“</span>
+              <blockquote className="mb-6 text-lg leading-relaxed text-[#e0e3d9]">
+                It was a fantastic day and the students worked so hard and presented with passion. Would love to be involved in more!
+              </blockquote>
+              <figcaption className="mt-auto border-t border-white/15 pt-5 text-sm">
+                <span className="block font-bold text-white">Dominic Traynor</span>
+                <span className="mt-1 block font-mono text-xs uppercase tracking-wide text-[#a8ff43]">Adobe</span>
+              </figcaption>
+            </figure>
+            <figure className="flex min-w-0 flex-col bg-[#0e110e] p-6 md:p-8">
+              <span aria-hidden="true" className="mb-3 text-5xl font-black leading-none text-[#a8ff43]">“</span>
+              <blockquote className="mb-6 text-lg leading-relaxed text-[#e0e3d9]">
+                Throughout the process of the hackathon, I was delighted to watch the pupils gain real confidence and ownership of the creative process. The design tools allowed them to put their ideas into action and transform them into incredibly professional results. It encourages teamwork, collaboration and genuine cross curricular engagement in an interesting context and I would highly recommend it to other schools
+              </blockquote>
+              <figcaption className="mt-auto border-t border-white/15 pt-5 text-sm">
+                <span className="block font-bold text-white">Mr. Jerstice</span>
+                <span className="mt-1 block font-mono text-xs uppercase tracking-wide text-[#a8ff43]">Wychwood Teacher</span>
+              </figcaption>
+            </figure>
+          </div>
+        </section>
         <p className="mt-12 font-mono text-xs uppercase tracking-[0.18em] text-[#a8ff43]">{"// EXPLORE THE STUDENT DESIGNS ↓"}</p>
       </div>
       <div ref={gridRef} className="grid gap-px border border-white/20 bg-white/20 md:grid-cols-2 lg:grid-cols-3">
