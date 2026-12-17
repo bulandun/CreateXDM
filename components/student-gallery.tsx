@@ -95,7 +95,7 @@ export default function StudentGallery() {
             <figure className="grid min-w-0 grid-cols-[auto_1fr] content-start items-start gap-x-3 gap-y-3 bg-[#0e110e] p-4 md:p-5">
               <span aria-hidden="true" className="shrink-0 text-3xl font-black leading-none text-[#a8ff43]">“</span>
               <blockquote className="min-w-0 text-base leading-normal text-[#e0e3d9] md:text-lg">
-                It was a fantastic day and the students worked so hard and presented with passion. Would love to be involved in more!
+                It was a fantastic day and the students worked so hard and presented with passion. Would love to be involved in more! <span aria-hidden="true" className="ml-1 inline-block align-baseline text-3xl font-black leading-none text-[#a8ff43]">”</span>
               </blockquote>
               <figcaption className="col-start-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-white/15 pt-3 text-sm">
                 <span className="font-bold text-white">Dominic Traynor</span>
@@ -105,7 +105,7 @@ export default function StudentGallery() {
             <figure className="grid min-w-0 grid-cols-[auto_1fr] content-start items-start gap-x-3 gap-y-3 bg-[#0e110e] p-4 md:p-5">
               <span aria-hidden="true" className="shrink-0 text-3xl font-black leading-none text-[#a8ff43]">“</span>
               <blockquote className="min-w-0 text-base leading-normal text-[#e0e3d9] md:text-lg">
-                The hackathon gave pupils real confidence and ownership of the creative process, transforming their ideas into professional results. It encouraged teamwork, collaboration and cross-curricular engagement. I would highly recommend it to other schools.
+                The hackathon gave pupils real confidence and ownership of the creative process, transforming their ideas into professional results. It encouraged teamwork, collaboration and cross-curricular engagement. I would highly recommend it to other schools. <span aria-hidden="true" className="ml-1 inline-block align-baseline text-3xl font-black leading-none text-[#a8ff43]">”</span>
               </blockquote>
               <figcaption className="col-start-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-t border-white/15 pt-3 text-sm">
                 <span className="font-bold text-white">Mr. Jerstice</span>
